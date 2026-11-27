@@ -478,9 +478,9 @@ ${c_cyn}Дальнейшие шаги на роутере:${c_rst}
      (нужен интернет на роутере).
   4. Дождись в Журнале (Диагностика) строк об успешной установке Entware.
 
-${c_cyn}Настройка роутера (swap + подготовка под XKeen):${c_rst}
-  Зайди по SSH (root / порт 222) и запусти хелпер — он сам активирует swap
-  (с автозапуском) и поставит базовые пакеты. Две команды:
+${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}
+  Зайди по SSH (root / порт 222) и запусти хелпер. Для полной настройки
+  со swap выбери в меню Tachyon (1) или XKeen (2). Две команды:
      opkg update && opkg install wget-ssl ca-bundle ca-certificates
      wget -T 15 -t 3 -qO- https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh | sh
 

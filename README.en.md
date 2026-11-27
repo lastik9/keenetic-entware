@@ -299,13 +299,13 @@ ps w | grep '[/]opt/sbin/dropbear'                  # empty — no daemon
 cat /proc/$(cat /opt/var/run/dropbear.pid)/comm     # tsmb-server — there's the culprit
 ```
 
-**The fix** is option **4** in the `router-setup.sh` menu ("SSH-222 fix only"). It replaces `dropbear_status` with a check on `/proc/<PID>/comm` (the process really is `dropbear`) and removes the stale pid file before starting. The original is saved as `S51dropbear.bak`. The patch is also applied automatically in mode **1** (full setup).
+**The fix** is option **6** in the `router-setup.sh` menu ("SSH-222 fix only"). It replaces `dropbear_status` with a check on `/proc/<PID>/comm` (the process really is `dropbear`) and removes the stale pid file before starting. The original is saved as `S51dropbear.bak`. The patch is also applied automatically in mode **2** (full XKeen setup).
 
-> **After `opkg upgrade dropbear` the patch is overwritten** — the package installs its own init script. Run option 4 again.
+> **After `opkg upgrade dropbear` the patch is overwritten** — the package installs its own init script. Run option 6 again.
 
 The ready-made file is in the repository: [`S51dropbear`](S51dropbear).
 
-### Router setup (swap + XKeen prep)
+### Router setup (swap, XKeen, and Tachyon)
 
 After Entware is installed, SSH into the router (login `root`, password `keenetic`, port `222`) and run the helper. A clean Entware has no HTTPS client yet, so first install `wget-ssl`, then fetch the script — **two commands**:
 
@@ -315,12 +315,15 @@ wget -T 15 -t 3 -qO- \
   https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh | sh
 ```
 
-The helper shows a **menu** of four scenarios:
+The helper shows a **menu** of six scenarios:
 
-1. **Full setup** — activates **swap** (`mkswap` + `S02swap` autostart, finding the partition by its `SWAP` label, robust against drive-letter changes), runs `opkg update` and installs base packages (`curl`, `tar`, `nano`, `vim`, `ca-bundle`), checks router components (netfilter, IPv6), applies the `S51dropbear` fix, offers to change the SSH password, and **immediately launches the [XKeen](https://github.com/jameszeroX/XKeen) installer** (GitHub, with a jsDelivr mirror fallback).
-2. **Install XKeen only** — if Entware and swap are already set up and you only need the proxy. Same GitHub → jsDelivr fallback.
-3. **Swap only** — the quick path after restoring a drive from a backup: checks and enables swap (with human-readable diagnostics and size) and sets up autostart, without reinstalling anything else.
-4. **SSH-222 fix only** — fixes the stale dropbear pid file (see the section above). Handy after `opkg upgrade dropbear`.
+1. **Full setup (swap + packages) + Tachyon** — enables swap, configures it to start at boot, and then runs the Tachyon installer. If swap setup fails, option 3 can install Tachyon on its own.
+2. **Full setup + XKeen** — activates **swap** (`mkswap` + `S02swap` autostart, finding the partition by its `SWAP` label, robust against drive-letter changes), runs `opkg update` and installs base packages (`curl`, `tar`, `nano`, `vim`, `ca-bundle`), checks router components (netfilter, IPv6), applies the `S51dropbear` fix, offers to change the SSH password, and **immediately launches the [XKeen](https://github.com/jameszeroX/XKeen) installer** (GitHub, with a jsDelivr mirror fallback).
+3. **Install Tachyon only** — runs the same installer as option 1 without configuring swap.
+4. **Install XKeen only** — if Entware and swap are already set up and you only need the proxy. Same GitHub → jsDelivr fallback.
+5. **Swap only** — the quick path after restoring a drive from a backup: checks and enables swap (with human-readable diagnostics and size) and sets up autostart, without reinstalling anything else.
+6. **SSH-222 fix only** — fixes the stale dropbear pid file (see the section above). Handy after `opkg upgrade dropbear`.
+Options 1 and 3 download the official [Tachyon installer from the 2.0 branch](https://github.com/Dushnilin/tachyon/blob/2.0/install.sh) and run it with `--platform entware --channel beta`. It selects the latest 2.x release, including release candidates and betas, detects the architecture (`mipsel`, `mips`, or `aarch64`), and installs its dependencies. After installation, the web panel is at `http://<router IP>:1680/`.
 
 After setup, reboot the router (`reboot`). Swap comes up automatically; verify with `cat /proc/swaps`.
 
@@ -569,7 +572,7 @@ INFO Load GeoSite rule: category-ads-all
 fatal error: runtime: out of memory
 ```
 
-This is **not image corruption**. It's fixed with one command on the router — option **3) Swap only** in `router-setup.sh`:
+This is **not image corruption**. It's fixed with one command on the router — option **5) Swap only** in `router-setup.sh`:
 
 ```
 wget -T 15 -t 3 -O /tmp/rs.sh \
