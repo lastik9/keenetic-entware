@@ -221,23 +221,37 @@ Worth knowing:
 
 #### If the standard WSL2 installation fails
 
-**1. Install WSL2 manually using the MSI.** Download and install the MSI for your PC architecture (x64 or ARM64) from [Microsoft's WSL releases](https://github.com/microsoft/WSL/releases/latest). This package installs WSL and its kernel. Then enable Virtual Machine Platform separately in PowerShell as administrator:
+1. Open the [latest WSL release](https://github.com/microsoft/WSL/releases/latest) and expand **Assets**. For Windows 11 x64, download the file ending in **`.x64.msi`**, for example `wsl.3.0.5.0.x64.msi`. Double-click the downloaded file and wait for WSL to finish installing.
+2. Open **PowerShell as administrator** and enable Virtual Machine Platform:
 
-```powershell
-dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
-```
+   ```powershell
+   dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+   ```
 
-Running DISM separately lets you see any error from enabling the feature. Once it is enabled, restart Windows and install Ubuntu with `wsl --install -d Ubuntu --web-download`. For offline installation, Microsoft documents how to use a distribution `.wsl` file downloaded in advance. [Manual WSL2 installation](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install)
+   Wait for the command to succeed, then **restart your computer**. If DISM reports an error, keep its error code for troubleshooting and resolve the Windows feature issue before continuing.
+3. After restarting, open PowerShell as administrator again and install Ubuntu without using the Microsoft Store:
 
-**2. If the WSL2 virtual machine fails to start.** Check that virtualization is enabled in BIOS/UEFI and that you have restarted Windows after enabling `VirtualMachinePlatform`. Then check the hypervisor boot setting from PowerShell as administrator:
+   ```powershell
+   wsl --install -d Ubuntu --web-download
+   ```
+4. Open **Ubuntu** from the Start menu if it did not open automatically. Wait for first-run setup and create a Linux username and password. Password characters do not appear as you type.
+5. Return to PowerShell and check the installation:
+
+   ```powershell
+   wsl -l -v
+   ```
+
+   When the `Ubuntu` row shows **`2`** in the `VERSION` column, you can run `prepare.bat`.
+
+If the computer has no internet access, download both the MSI and the distribution `.wsl` file in advance. [Microsoft's offline installation guide](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install)
+
+**If Ubuntu is installed but the WSL2 virtual machine fails to start.** Check that virtualization is enabled in BIOS/UEFI and that you have restarted Windows after enabling `VirtualMachinePlatform`. Then check the hypervisor boot setting from PowerShell as administrator:
 
 ```powershell
 bcdedit /enum | findstr /i hypervisorlaunchtype
 ```
 
 If the output shows `hypervisorlaunchtype Off`, run `bcdedit /set hypervisorlaunchtype auto` and restart Windows. The value `HyperVisorPresent: False` alone does not establish that the boot setting is disabled. [WSL2 troubleshooting](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting)
-
-**3. Verify the installation.** Run `wsl --version` to see the versions of WSL and its components. Launch Ubuntu once to complete its first-run setup, then use `wsl -l -v` to verify that the `Ubuntu` row shows `VERSION 2`. [WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
 
 If DISM **and** `sfc /scannow` both hang while the disk is healthy, the Windows component store is corrupted. Fix it with `dism /online /cleanup-image /restorehealth` (needs internet) or by reinstalling. Digging further is pointless: this isn't "slow", it's a broken Windows.
 

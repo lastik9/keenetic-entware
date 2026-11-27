@@ -226,23 +226,37 @@ Get-Service vmcompute | Select Name, Status, StartType
 
 #### Если обычная установка WSL2 не сработала
 
-**1. Ручная установка WSL2 через MSI.** Скачай и установи MSI для архитектуры своего ПК (x64 или ARM64) со страницы [релизов Microsoft WSL](https://github.com/microsoft/WSL/releases/latest). Этот пакет устанавливает WSL вместе с ядром. Затем отдельно включи компонент «Платформа виртуальной машины» в PowerShell от имени администратора:
+1. Открой [последний релиз WSL](https://github.com/microsoft/WSL/releases/latest) и разверни список **Assets**. Для Windows 11 x64 скачай файл, имя которого заканчивается на **`.x64.msi`**, например `wsl.3.0.5.0.x64.msi`. Запусти скачанный файл двойным щелчком и дождись завершения установки WSL.
+2. Открой **PowerShell от имени администратора** и включи «Платформу виртуальной машины»:
 
-```powershell
-dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
-```
+   ```powershell
+   dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+   ```
 
-Отдельная команда DISM покажет ошибку включения компонента, если она есть. После успешного включения перезагрузи компьютер и установи Ubuntu командой `wsl --install -d Ubuntu --web-download`. Для установки без интернета Microsoft описывает вариант с заранее скачанным файлом дистрибутива `.wsl`. [Ручная установка WSL2](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install)
+   Дождись сообщения об успешном завершении и **перезагрузи компьютер**. Если DISM выдал ошибку, сохрани её код для диагностики и сначала устрани сбой компонента Windows.
+3. После перезагрузки снова открой PowerShell от имени администратора и установи Ubuntu в обход Microsoft Store:
 
-**2. Если виртуальная машина WSL2 не запускается.** Проверь, что виртуализация включена в BIOS/UEFI и компьютер уже перезагружен после включения `VirtualMachinePlatform`. Затем проверь настройку загрузки гипервизора в PowerShell от имени администратора:
+   ```powershell
+   wsl --install -d Ubuntu --web-download
+   ```
+4. Открой **Ubuntu** из меню «Пуск», если она не открылась сама. Дождись первичной настройки и придумай имя пользователя и пароль для Linux. При вводе пароля символы на экране не отображаются.
+5. Вернись в PowerShell и проверь установку:
+
+   ```powershell
+   wsl -l -v
+   ```
+
+   Если в строке `Ubuntu` в колонке `VERSION` стоит **`2`**, можно запускать `prepare.bat`.
+
+Если на компьютере совсем нет интернета, скачай MSI и файл дистрибутива `.wsl` заранее. [Инструкция Microsoft по установке без интернета](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install)
+
+**Если Ubuntu установилась, но виртуальная машина WSL2 не запускается.** Проверь, что виртуализация включена в BIOS/UEFI и компьютер уже перезагружен после включения `VirtualMachinePlatform`. Затем проверь настройку загрузки гипервизора в PowerShell от имени администратора:
 
 ```powershell
 bcdedit /enum | findstr /i hypervisorlaunchtype
 ```
 
 Если вывод показывает `hypervisorlaunchtype Off`, выполни `bcdedit /set hypervisorlaunchtype auto` и перезагрузи компьютер. Одного значения `HyperVisorPresent: False` для этого вывода недостаточно. [Диагностика WSL2](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting)
-
-**3. Проверка после установки.** Команда `wsl --version` показывает версии WSL и его компонентов. Открой Ubuntu один раз для первичной настройки и проверь через `wsl -l -v`, что в строке `Ubuntu` указано `VERSION 2`. [Команды WSL](https://learn.microsoft.com/ru-ru/windows/wsl/basic-commands)
 
 Если DISM **и** `sfc /scannow` виснут, а диск при этом здоров — хранилище компонентов Windows повреждено. Лечить `dism /online /cleanup-image /restorehealth` (нужен интернет) или переустановкой системы. Ковырять дальше бессмысленно: это не «медленно», это битая Windows.
 
