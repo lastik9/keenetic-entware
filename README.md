@@ -182,11 +182,15 @@ Wsl/Service/AttachDisk/MountDisk/HCS/0x8007000f   (ERROR_INVALID_DRIVE)
 
 ### Если WSL не установлен
 
+На чистой Windows 11 открой PowerShell от имени администратора и выполни:
+
 ```powershell
-wsl --install -d Ubuntu --web-download
+wsl --install -d Ubuntu
 ```
 
-Перезагрузиться, дождаться первичной настройки Ubuntu (логин/пароль UNIX). На здоровой системе это занимает меньше минуты плюс один ребут. Интернет внутри WSL не нужен: в образе Ubuntu уже есть `e2fsprogs` и `util-linux`.
+Если скачивание зависло на 0,0 % или Microsoft Store недоступен, попробуй `wsl --install -d Ubuntu --web-download`.
+
+Перезагрузи компьютер, открой Ubuntu из меню «Пуск» и создай пользователя Linux. Затем выполни `wsl -l -v` в PowerShell. В строке `Ubuntu` в колонке `VERSION` должно стоять `2`. [Инструкция Microsoft](https://learn.microsoft.com/ru-ru/windows/wsl/install)
 
 #### Если установка зависла
 
@@ -220,24 +224,25 @@ Get-Service vmcompute | Select Name, Status, StartType
 - **`VirtualMachinePlatform = Enabled` ещё ничего не значит.** Если при этом службы `vmcompute` нет — компонент числится включённым, но фактически не развёрнут. Это признак повреждённого хранилища компонентов Windows (WinSxS).
 - **`vmcompute` в состоянии `Stopped / Manual` — это норма**, служба стартует по требованию.
 
-#### Обходы
+#### Если обычная установка WSL2 не сработала
+
+**1. Ручная установка WSL2 через MSI.** Скачай и установи MSI для архитектуры своего ПК (x64 или ARM64) со страницы [релизов Microsoft WSL](https://github.com/microsoft/WSL/releases/latest). Этот пакет устанавливает WSL вместе с ядром. Затем отдельно включи компонент «Платформа виртуальной машины» в PowerShell от имени администратора:
 
 ```powershell
-# 1. Компоненты по отдельности — проходят бодрее, чем wsl --install скопом
-dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
-dism /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
-# затем перезагрузка
-
-# 2. Гипервизор не стартует (HyperVisorPresent: False при виртуализации True в BIOS)
-bcdedit /enum {current} | findstr /i hypervisorlaunchtype
-bcdedit /set hypervisorlaunchtype auto
-# затем перезагрузка
-
-# 3. Ядро WSL2 напрямую, минуя DISM:
-#    скачать wsl.<версия>.x64.msi со страницы https://github.com/microsoft/WSL/releases/latest
-#    установить двойным кликом, перезагрузиться
-wsl --version   # покажет версии, если движок встал
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
 ```
+
+Отдельная команда DISM покажет ошибку включения компонента, если она есть. После успешного включения перезагрузи компьютер и установи Ubuntu командой `wsl --install -d Ubuntu --web-download`. Для установки без интернета Microsoft описывает вариант с заранее скачанным файлом дистрибутива `.wsl`. [Ручная установка WSL2](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install)
+
+**2. Если виртуальная машина WSL2 не запускается.** Проверь, что виртуализация включена в BIOS/UEFI и компьютер уже перезагружен после включения `VirtualMachinePlatform`. Затем проверь настройку загрузки гипервизора в PowerShell от имени администратора:
+
+```powershell
+bcdedit /enum | findstr /i hypervisorlaunchtype
+```
+
+Если вывод показывает `hypervisorlaunchtype Off`, выполни `bcdedit /set hypervisorlaunchtype auto` и перезагрузи компьютер. Одного значения `HyperVisorPresent: False` для этого вывода недостаточно. [Диагностика WSL2](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting)
+
+**3. Проверка после установки.** Команда `wsl --version` показывает версии WSL и его компонентов. Открой Ubuntu один раз для первичной настройки и проверь через `wsl -l -v`, что в строке `Ubuntu` указано `VERSION 2`. [Команды WSL](https://learn.microsoft.com/ru-ru/windows/wsl/basic-commands)
 
 Если DISM **и** `sfc /scannow` виснут, а диск при этом здоров — хранилище компонентов Windows повреждено. Лечить `dism /online /cleanup-image /restorehealth` (нужен интернет) или переустановкой системы. Ковырять дальше бессмысленно: это не «медленно», это битая Windows.
 

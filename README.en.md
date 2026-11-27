@@ -177,11 +177,15 @@ Reproduced on Windows 11 build 26200 with different flash drives. The command is
 
 ### If WSL isn't installed
 
+On a clean Windows 11 system, open PowerShell as administrator and run:
+
 ```powershell
-wsl --install -d Ubuntu --web-download
+wsl --install -d Ubuntu
 ```
 
-Reboot, then wait for Ubuntu's first-run setup (UNIX login/password). On a healthy system this takes under a minute plus one reboot. You don't need internet inside WSL: the Ubuntu image already ships `e2fsprogs` and `util-linux`.
+If the download stalls at 0.0% or Microsoft Store is unavailable, try `wsl --install -d Ubuntu --web-download`.
+
+Restart Windows, open Ubuntu from the Start menu, and create a Linux user account. Then run `wsl -l -v` in PowerShell. The `Ubuntu` row should show `2` in the `VERSION` column. [Microsoft installation guide](https://learn.microsoft.com/en-us/windows/wsl/install)
 
 #### If the install hangs
 
@@ -215,24 +219,25 @@ Worth knowing:
 - **`VirtualMachinePlatform = Enabled` means nothing on its own.** If the `vmcompute` service is missing at the same time, the feature is listed as enabled but was never actually deployed. That's a sign of a corrupted Windows component store (WinSxS).
 - **`vmcompute` sitting at `Stopped / Manual` is normal** — the service starts on demand.
 
-#### Workarounds
+#### If the standard WSL2 installation fails
+
+**1. Install WSL2 manually using the MSI.** Download and install the MSI for your PC architecture (x64 or ARM64) from [Microsoft's WSL releases](https://github.com/microsoft/WSL/releases/latest). This package installs WSL and its kernel. Then enable Virtual Machine Platform separately in PowerShell as administrator:
 
 ```powershell
-# 1. Features one at a time — they go through more readily than wsl --install in one go
-dism /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
-dism /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
-# then reboot
-
-# 2. Hypervisor doesn't start (HyperVisorPresent: False while BIOS virtualization is True)
-bcdedit /enum {current} | findstr /i hypervisorlaunchtype
-bcdedit /set hypervisorlaunchtype auto
-# then reboot
-
-# 3. The WSL2 kernel directly, bypassing DISM:
-#    download wsl.<version>.x64.msi from https://github.com/microsoft/WSL/releases/latest
-#    install with a double-click, reboot
-wsl --version   # prints versions if the engine came up
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
 ```
+
+Running DISM separately lets you see any error from enabling the feature. Once it is enabled, restart Windows and install Ubuntu with `wsl --install -d Ubuntu --web-download`. For offline installation, Microsoft documents how to use a distribution `.wsl` file downloaded in advance. [Manual WSL2 installation](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install)
+
+**2. If the WSL2 virtual machine fails to start.** Check that virtualization is enabled in BIOS/UEFI and that you have restarted Windows after enabling `VirtualMachinePlatform`. Then check the hypervisor boot setting from PowerShell as administrator:
+
+```powershell
+bcdedit /enum | findstr /i hypervisorlaunchtype
+```
+
+If the output shows `hypervisorlaunchtype Off`, run `bcdedit /set hypervisorlaunchtype auto` and restart Windows. The value `HyperVisorPresent: False` alone does not establish that the boot setting is disabled. [WSL2 troubleshooting](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting)
+
+**3. Verify the installation.** Run `wsl --version` to see the versions of WSL and its components. Launch Ubuntu once to complete its first-run setup, then use `wsl -l -v` to verify that the `Ubuntu` row shows `VERSION 2`. [WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
 
 If DISM **and** `sfc /scannow` both hang while the disk is healthy, the Windows component store is corrupted. Fix it with `dism /online /cleanup-image /restorehealth` (needs internet) or by reinstalling. Digging further is pointless: this isn't "slow", it's a broken Windows.
 
