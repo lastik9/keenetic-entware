@@ -273,6 +273,8 @@ If DISM **and** `sfc /scannow` both hang while the disk is healthy, the Windows 
 
 ## Architecture cheat-sheet
 
+[Find the architecture by model name or label code](https://lastik9.github.io/keenetic-entware/models.html?lang=en)
+
 | Archive | Keenetic / Netcraze models |
 |---|---|
 | **mipsel** | Giga (KN-1010/1011), Ultra (KN-1810), Extra (KN-1710/1711/1713), Omni (KN-1410), Viva (KN-1910/1912/1913), Giant (KN-2610), Hero 4G (KN-2310/2311), Hopper (KN-3810), 4G (KN-1212); Zyxel Keenetic II/III, Extra, Giga II/III, Omni, Viva, Ultra and similar |

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Архитектура роутера · keenetic-entware</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#1f2328, #f0f6fc);
+      --muted: light-dark(#4f5963, #a2adba);
+      --border: light-dark(#d0d7de, #3d444d);
+      --stripe: light-dark(#f6f8fa, #161b22);
+      --link: light-dark(#0969da, #58a6ff);
+    }
+    body { margin: 0; color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+    main { max-width: 48rem; margin: auto; padding: 1.25rem clamp(1rem, 4vw, 2.5rem) 3rem; }
+    nav { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    a { color: var(--link); }
+    h1 { margin: 1.9rem 0 .4rem; font-size: clamp(1.6rem, 4.6vw, 2.4rem); line-height: 1.15; }
+    p { margin: .65rem 0 1rem; color: var(--muted); }
+    label { display: block; margin-top: 1.3rem; font-weight: 600; }
+    input, button { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: .4rem; padding: .58rem .72rem; }
+    input { box-sizing: border-box; width: 100%; margin-top: .3rem; background: Canvas; }
+    button { margin-top: .9rem; background: var(--stripe); cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; text-align: left; }
+    th, td { padding: .6rem .45rem; border-bottom: 1px solid var(--border); }
+    thead { background: var(--stripe); }
+    tbody th { font-weight: 500; }
+    code { white-space: nowrap; }
+    #count { margin: .6rem 0; }
+    @media (max-width: 420px) { th, td { padding: .48rem .28rem; } }
+    [hidden] { display: none; }
+  </style>
+  <script defer src="models.js"></script>
+</head>
+<body>
+  <main>
+    <nav>
+      <a id="project-link" href="https://github.com/lastik9/keenetic-entware#соответствие-архитектур">Вернуться к README</a>
+      <span><a href="models.html" lang="ru">Русский</a> · <a href="?lang=en" lang="en">English</a></span>
+    </nav>
+    <h1 id="title">Архитектура роутера для Entware</h1>
+    <p id="intro">Найди модель Keenetic или Netcraze по коду с наклейки. Значение из последнего столбца выбери в меню подготовки флешки.</p>
+    <div id="controls" hidden>
+      <label id="search-label" for="query">Модель или код с наклейки</label>
+      <input type="search" id="query" placeholder="Например, Hopper DSL или NC-3611" autocomplete="off" aria-controls="models">
+      <p id="count" role="status" hidden></p>
+    </div>
+    <table id="models" aria-labelledby="title">
+      <thead><tr><th scope="col" id="model-label">Модель</th><th scope="col" id="code-label">Код</th><th scope="col" id="result-label">Выбрать в меню</th></tr></thead>
+      <tbody>
+          <tr><th scope="row">Titan SE</th><td><code>NC-4210</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Giga</th><td><code>NC-1013</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Hero 5G</th><td><code>NC-4110</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Hopper DSL</th><td><code>NC-3611</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Atlas SE</th><td><code>NC-4310</code></td><td data-result="none">Без USB</td></tr>
+          <tr><th scope="row">Giga</th><td><code>KN-1012</code> <code>NC-1012</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Ultra / Titan</th><td><code>KN-1811</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Ultra</th><td><code>NC-1812</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Titan (Keenetic)</th><td><code>KN-1812</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Hopper</th><td><code>KN-3811</code> <code>NC-3811</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Hopper SE</th><td><code>KN-3812</code> <code>NC-3812</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Hopper 4G+</th><td><code>NC-2312</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Peak</th><td><code>KN-2710</code></td><td data-result="aarch64">aarch64</td></tr>
+          <tr><th scope="row">Giga</th><td><code>KN-1010</code> <code>KN-1011</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Ultra</th><td><code>KN-1810</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Viva</th><td><code>KN-1910</code> <code>KN-1912</code> <code>KN-1913</code> <code>NC-1913</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Hero 4G</th><td><code>KN-2310</code> <code>KN-2311</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Giant</th><td><code>KN-2610</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Skipper 4G</th><td><code>KN-2910</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Hopper</th><td><code>KN-3810</code></td><td data-result="mipsel">mipsel</td></tr>
+          <tr><th scope="row">Ultra SE</th><td><code>KN-2510</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">Giga SE</th><td><code>KN-2410</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">DSL</th><td><code>KN-2010</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">Launcher DSL</th><td><code>KN-2012</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">Duo</th><td><code>KN-2110</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">Skipper DSL</th><td><code>KN-2112</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">Hopper DSL</th><td><code>KN-3610</code></td><td data-result="mips">mips</td></tr>
+          <tr><th scope="row">Omni</th><td><code>KN-1410</code></td><td data-result="unknown">Уточним</td></tr>
+          <tr><th scope="row">Extra</th><td><code>KN-1710</code> <code>KN-1711</code> <code>KN-1713</code></td><td data-result="unknown">Уточним</td></tr>
+          <tr><th scope="row">4G</th><td><code>KN-1212</code></td><td data-result="unknown">Уточним</td></tr>
+      </tbody>
+    </table>
+    <button type="button" id="toggle" aria-expanded="false" aria-controls="models" hidden>Показать все модели</button>
+    <p id="help">Если модели нет или указан статус «Уточним», сверь точный код в документации производителя перед подготовкой флешки.</p>
+  </main>
+</body>
+</html>

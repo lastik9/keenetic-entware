@@ -309,6 +309,8 @@ wsl -e bash -c "timeout 3 bash -c 'echo > /dev/tcp/172.21.48.1/3240' && echo OPE
 
 ## Соответствие архитектур
 
+[Найти архитектуру по модели или коду с наклейки](https://lastik9.github.io/keenetic-entware/models.html)
+
 | Архив | Модели Keenetic / Netcraze |
 |---|---|
 | **mipsel** | Giga (KN-1010/1011), Ultra (KN-1810), Extra (KN-1710/1711/1713), Omni (KN-1410), Viva (KN-1910/1912/1913), Giant (KN-2610), Hero 4G (KN-2310/2311), Hopper (KN-3810), 4G (KN-1212); Zyxel Keenetic II/III, Extra, Giga II/III, Omni, Viva, Ultra и подобные |
