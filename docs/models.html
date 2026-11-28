@@ -29,9 +29,11 @@
     th, td { padding: .6rem .45rem; border-bottom: 1px solid var(--border); }
     thead { background: var(--stripe); }
     tbody th { font-weight: 500; }
-    code { white-space: nowrap; }
+    code { display: inline-block; white-space: nowrap; }
     #count { margin: .6rem 0; }
-    @media (max-width: 420px) { th, td { padding: .48rem .28rem; } }
+    @media (max-width: 420px) {
+      th, td { padding: .48rem .28rem; overflow-wrap: anywhere; }
+    }
     [hidden] { display: none; }
   </style>
   <script defer src="models.js"></script>
@@ -40,52 +42,61 @@
   <main>
     <nav>
       <a id="project-link" href="https://github.com/lastik9/keenetic-entware#соответствие-архитектур">Вернуться к README</a>
-      <span><a href="models.html" lang="ru">Русский</a> · <a href="?lang=en" lang="en">English</a></span>
+      <span><a id="switch-ru" href="models.html" lang="ru" hreflang="ru">Русский</a> · <a id="switch-en" href="?lang=en" lang="en" hreflang="en">English</a></span>
     </nav>
     <h1 id="title">Архитектура роутера для Entware</h1>
-    <p id="intro">Найди модель Keenetic или Netcraze по коду с наклейки. Значение из последнего столбца выбери в меню подготовки флешки.</p>
+    <p id="intro">Найди модель Keenetic или Netcraze по коду с наклейки. Сверь статус USB-установки и выбери указанный архив в меню подготовки флешки. Коды со ссылками ведут к документации производителя.</p>
     <div id="controls" hidden>
       <label id="search-label" for="query">Модель или код с наклейки</label>
       <input type="search" id="query" placeholder="Например, Hopper DSL или NC-3611" autocomplete="off" aria-controls="models">
       <p id="count" role="status" hidden></p>
     </div>
     <table id="models" aria-labelledby="title">
-      <thead><tr><th scope="col" id="model-label">Модель</th><th scope="col" id="code-label">Код</th><th scope="col" id="result-label">Выбрать в меню</th></tr></thead>
+      <thead><tr><th scope="col" id="model-label">Модель</th><th scope="col" id="code-label">Код</th><th scope="col" id="result-label">Архив Entware</th><th scope="col" id="usb-label">Entware через USB</th></tr></thead>
       <tbody>
-          <tr><th scope="row">Titan SE</th><td><code>NC-4210</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Giga</th><td><code>NC-1013</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Hero 5G</th><td><code>NC-4110</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Hopper DSL</th><td><code>NC-3611</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Atlas SE</th><td><code>NC-4310</code></td><td data-result="none">Без USB</td></tr>
-          <tr><th scope="row">Giga</th><td><code>KN-1012</code> <code>NC-1012</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Ultra / Titan</th><td><code>KN-1811</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Ultra</th><td><code>NC-1812</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Titan (Keenetic)</th><td><code>KN-1812</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Hopper</th><td><code>KN-3811</code> <code>NC-3811</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Hopper SE</th><td><code>KN-3812</code> <code>NC-3812</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Hopper 4G+</th><td><code>NC-2312</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Peak</th><td><code>KN-2710</code></td><td data-result="aarch64">aarch64</td></tr>
-          <tr><th scope="row">Giga</th><td><code>KN-1010</code> <code>KN-1011</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Ultra</th><td><code>KN-1810</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Viva</th><td><code>KN-1910</code> <code>KN-1912</code> <code>KN-1913</code> <code>NC-1913</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Hero 4G</th><td><code>KN-2310</code> <code>KN-2311</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Giant</th><td><code>KN-2610</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Skipper 4G</th><td><code>KN-2910</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Hopper</th><td><code>KN-3810</code></td><td data-result="mipsel">mipsel</td></tr>
-          <tr><th scope="row">Ultra SE</th><td><code>KN-2510</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">Giga SE</th><td><code>KN-2410</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">DSL</th><td><code>KN-2010</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">Launcher DSL</th><td><code>KN-2012</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">Duo</th><td><code>KN-2110</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">Skipper DSL</th><td><code>KN-2112</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">Hopper DSL</th><td><code>KN-3610</code></td><td data-result="mips">mips</td></tr>
-          <tr><th scope="row">Omni</th><td><code>KN-1410</code></td><td data-result="unknown">Уточним</td></tr>
-          <tr><th scope="row">Extra</th><td><code>KN-1710</code> <code>KN-1711</code> <code>KN-1713</code></td><td data-result="unknown">Уточним</td></tr>
-          <tr><th scope="row">4G</th><td><code>KN-1212</code></td><td data-result="unknown">Уточним</td></tr>
+        <tr><th scope="row">Titan SE (Keenetic)</th><td><a href="https://support.keenetic.com/titan-se/kn-4210/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-4210</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Titan SE (Netcraze)</th><td><a href="https://support.netcraze.ru/titan-se/nc-4210/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-4210</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Titan (Wi-Fi 7)</th><td><a href="https://support.keenetic.com/titan/kn-1812/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1812</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Titan / Ultra</th><td><a href="https://support.keenetic.com/titan/kn-1811/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1811</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Titan / Ultra</th><td><a href="https://support.keenetic.com/titan/kn-1810/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1810</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Ultra (Netcraze)</th><td><a href="https://support.netcraze.ru/ultra/nc-1812/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-1812</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hero 5G (Keenetic)</th><td><a href="https://support.keenetic.com/hero-5g/kn-4110/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-4110</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper 4G+ (Keenetic)</th><td><a href="https://support.keenetic.com/hopper-4g-plus/kn-2312/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-2312</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hero / Giga</th><td><a href="https://support.keenetic.com/hero/kn-1013/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1013</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper DSL (Keenetic)</th><td><a href="https://support.keenetic.com/hopper-dsl/kn-3611/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-3611</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Giga</th><td><a href="https://support.netcraze.ru/giga/nc-1013/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-1013</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hero 5G</th><td><a href="https://support.netcraze.ru/hero-5g/nc-4110/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-4110</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper DSL</th><td><a href="https://support.netcraze.ru/hopper-dsl/nc-3611/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-3611</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Atlas SE</th><td><a href="https://shop.netcraze.ru/product/netcraze-atlas-se-2"><code>NC-4310</code></a></td><td>—</td><td data-status="none">Нет USB</td></tr>
+        <tr><th scope="row">Hero / Giga</th><td><a href="https://support.keenetic.com/hero/kn-1012/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1012</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Giga</th><td><a href="https://support.netcraze.ru/giga/nc-1012/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-1012</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper</th><td><a href="https://support.keenetic.com/hopper/kn-3811/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-3811</code></a> <a href="https://support.netcraze.ru/hopper/nc-3811/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-3811</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper SE</th><td><a href="https://support.keenetic.com/hopper-se/kn-3812/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-3812</code></a> <a href="https://support.netcraze.ru/hopper-se/nc-3812/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-3812</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper 4G+</th><td><a href="https://support.netcraze.ru/hopper-4g-plus/nc-2312/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-2312</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Peak</th><td><a href="https://support.keenetic.com/peak/kn-2710/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-2710</code></a></td><td><code>aarch64</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Giga</th><td><code>KN-1010</code></td><td><code>mipsel</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Hero / Giga</th><td><a href="https://support.keenetic.com/hero/kn-1011/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1011</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Viva</th><td><code>KN-1910</code> <code>KN-1912</code> <code>KN-1913</code> <a href="https://support.netcraze.ru/viva/nc-1913/ru/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>NC-1913</code></a></td><td><code>mipsel</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Hero 4G</th><td><a href="https://support.keenetic.com/hero-4g/kn-2310/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-2310</code></a> <code>KN-2311</code></td><td><code>mipsel</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Giant</th><td><code>KN-2610</code></td><td><code>mipsel</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Skipper 4G</th><td><a href="https://support.keenetic.com/skipper-4g/kn-2910/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-2910</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper</th><td><a href="https://support.keenetic.com/hopper/kn-3810/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-3810</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Ultra SE</th><td><code>KN-2510</code></td><td><code>mips</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Giga SE</th><td><code>KN-2410</code></td><td><code>mips</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">DSL</th><td><code>KN-2010</code></td><td><code>mips</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Omni DSL / Launcher DSL</th><td><code>KN-2012</code></td><td><code>mips</code></td><td data-status="check">Совместимость уточнить</td></tr>
+        <tr><th scope="row">Duo</th><td><code>KN-2110</code></td><td><code>mips</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Skipper DSL</th><td><a href="https://support.keenetic.com/skipper-dsl/kn-2112/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-2112</code></a></td><td><code>mips</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Hopper DSL</th><td><a href="https://support.keenetic.com/hopper-dsl/kn-3610/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-3610</code></a></td><td><code>mips</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Omni</th><td><a href="https://blog.keenetic.ru/chto-nuzhno-znat-o-novoi-modieli-keenetic-omni-kn-1410/"><code>KN-1410</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Extra</th><td><code>KN-1710</code></td><td><code>mipsel</code></td><td data-status="legacy">По таблице проекта</td></tr>
+        <tr><th scope="row">Carrier / Extra</th><td><a href="https://support.keenetic.com/carrier/kn-1711/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1711</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">Carrier / Extra</th><td><a href="https://support.keenetic.com/carrier/kn-1713/en/20980-installing-the-entware-repository-on-a-usb-drive.html"><code>KN-1713</code></a></td><td><code>mipsel</code></td><td data-status="verified">По инструкции производителя</td></tr>
+        <tr><th scope="row">4G</th><td><code>KN-1212</code></td><td><code>mipsel</code></td><td data-status="check">Совместимость уточнить</td></tr>
       </tbody>
     </table>
     <button type="button" id="toggle" aria-expanded="false" aria-controls="models" hidden>Показать все модели</button>
-    <p id="help">Если модели нет или указан статус «Уточним», сверь точный код в документации производителя перед подготовкой флешки.</p>
+    <p id="help">Если модели нет в списке или её совместимость нужно уточнить, проверь поддержку USB-накопителей и OPKG для точного кода модели.</p>
   </main>
 </body>
 </html>
