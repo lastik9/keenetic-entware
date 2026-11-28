@@ -14,6 +14,22 @@ All three platforms produce an **identical** result: an MBR layout with a swap p
 | **Linux** (desktop) | `prepare-linux.sh` | natively (`sfdisk` + `e2fsprogs`) | tested |
 | **Windows 10/11** | `prepare.ps1` | via WSL2 — runs `prepare-linux.sh` inside | tested |
 
+## Table of contents
+
+- [Requirements](#requirements)
+- [Preparing the drive](#preparing-the-drive)
+  - [macOS](#macos) · [Linux](#linux) · [Windows](#windows)
+  - [WSL2 installation and troubleshooting](#if-wsl-isnt-installed)
+- [Router architectures](#architecture-cheat-sheet)
+- [Installing Entware on the router](#on-the-router)
+  - [SSH access](#two-ssh-servers-port-222-and-port-22)
+  - [Setting up swap, XKeen, and Tachyon](#router-setup-swap-xkeen-and-tachyon)
+  - [Editing configs over the network (SMB)](#editing-configs-over-the-network-smb-without-ssh)
+- [Backup, restore, and cloning](#backup-and-restore)
+- [How it works](#how-it-works)
+- [Building the macOS binaries](#building-the-binaries-yourself)
+- [Safety](#safety)
+
 ## Why
 
 Neither macOS nor Windows can create ext4 with built-in tools, and the usual guides send you off to install Paragon, run Docker, or fiddle with partitions by hand. Here it's a single command on each of the three OSes:
