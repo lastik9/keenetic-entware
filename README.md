@@ -149,11 +149,11 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` сам ничего не размечает: он поднимает **WSL2**, пробрасывает туда флешку и запускает внутри `prepare-linux.sh` (единый источник правды — тот же скрипт, что и на нативном Linux).
 
-**Рекомендуется — скачать и сверить одной командой** (обычный PowerShell). Гарантирует, что подтянулась именно проверенная версия (пин `9e2116e`), а не чужая или устаревшая:
+**Рекомендуется — скачать и сверить одной командой** (обычный PowerShell). Гарантирует, что подтянулась именно проверенная версия (пин `cf594ff`), а не чужая или устаревшая:
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
-$c="9e2116eb9da584e4fbad71041484c50fac3a2f46"
+$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "prepare.bat","prepare.ps1","prepare-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
 foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }

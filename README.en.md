@@ -144,11 +144,11 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` doesn't partition anything itself: it brings up **WSL2**, passes the flash drive through, and runs `prepare-linux.sh` inside (single source of truth — the same script used on native Linux).
 
-**Recommended — download and verify in one command** (regular PowerShell). Guarantees you pulled exactly the verified version (pin `9e2116e`), not someone else's or an outdated one:
+**Recommended — download and verify in one command** (regular PowerShell). Guarantees you pulled exactly the verified version (pin `cf594ff`), not someone else's or an outdated one:
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
-$c="9e2116eb9da584e4fbad71041484c50fac3a2f46"
+$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "prepare.bat","prepare.ps1","prepare-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
 foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
