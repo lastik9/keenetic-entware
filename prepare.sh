@@ -42,10 +42,7 @@ E2FS_BUNDLE_NAME="e2fsprogs-macos-universal.tar.gz"
 E2FS_BUNDLE_URL="https://github.com/${E2FS_OWNER_REPO}/releases/download/${E2FS_RELEASE_TAG}/${E2FS_BUNDLE_NAME}"
 E2FS_BUNDLE_SHA256="f5364b62a415ba34f9da8708048da468786fe137aa8d39d035b94de24beee833"   # sha256 тарбола для проверки целостности
 
-# --- URL bootstrap-installer'ов Entware (сверять с bin.entware.net) ---
-URL_MIPSEL="https://bin.entware.net/mipselsf-k3.4/installer/mipsel-installer.tar.gz"
-URL_MIPS="https://bin.entware.net/mipssf-k3.4/installer/mips-installer.tar.gz"
-URL_AARCH64="https://bin.entware.net/aarch64-k3.10/installer/aarch64-installer.tar.gz"
+INSTALLER_RELEASE=https://github.com/lastik9/keenetic-entware/releases/download/offline-entware-2026-12-06
 
 # ----------------------------------------------------------------------------
 # Вывод
@@ -212,12 +209,19 @@ cat <<'ARCH'
 ARCH
 read -rp "Номер (1/2/3): " arch_choice < /dev/tty
 case "$arch_choice" in
-  1) ARCH="mipsel";  INSTALLER_URL="$URL_MIPSEL"  ;;
-  2) ARCH="mips";    INSTALLER_URL="$URL_MIPS"    ;;
-  3) ARCH="aarch64"; INSTALLER_URL="$URL_AARCH64" ;;
+  1) ARCH="mipsel"  ;;
+  2) ARCH="mips"    ;;
+  3) ARCH="aarch64" ;;
   *) die "Некорректный выбор архитектуры." ;;
 esac
 INSTALLER_NAME="${ARCH}-installer.tar.gz"
+INSTALLER_URL="$INSTALLER_RELEASE/$INSTALLER_NAME"
+case "$ARCH" in
+  mipsel) INSTALLER_SHA256=1429446eccaa489935bad9e7203df5119cb7e6829a4d3b66f2bb5535d4a5ac61 ;;
+  mips) INSTALLER_SHA256=d950fab7088cba8c7357985bdd9e4f04c116c5a5cec5d6cfcf382436c79204fc ;;
+  aarch64) INSTALLER_SHA256=1153e73ba9a6a8e0b90bd1c0453572bdd991655c23212523e9837dd446119d3d ;;
+  *) die "Некорректная архитектура: $ARCH (ожидается mipsel|mips|aarch64)." ;;
+esac
 ok "Архитектура: $ARCH"
 
 # ----------------------------------------------------------------------------
@@ -226,6 +230,8 @@ ok "Архитектура: $ARCH"
 info "Скачиваю $INSTALLER_NAME ..."
 if curl -fL --retry 3 -o "$WORKDIR/$INSTALLER_NAME" "$INSTALLER_URL"; then
   [[ -s "$WORKDIR/$INSTALLER_NAME" ]] || die "Скачанный installer пустой."
+  actual_sha256=$(shasum -a 256 "$WORKDIR/$INSTALLER_NAME") || die "Не удалось вычислить SHA-256."
+  [[ "${actual_sha256%% *}" == "$INSTALLER_SHA256" ]] || die "Контрольная сумма офлайн-установщика не совпала."
   ok "Installer готов ($(du -h "$WORKDIR/$INSTALLER_NAME" | cut -f1))"
 else
   net_fail "Не удалось скачать installer. Проверь URL/интернет."
@@ -376,8 +382,7 @@ ${c_cyn}Дальнейшие шаги на роутере:${c_rst}
   2. Веб-интерфейс -> Общие настройки -> включи компоненты:
        «Поддержка открытых пакетов (OPKG)» и «Файловая система Ext».
   3. Страница OPKG -> выбери накопитель «${EXT4_LABEL}» -> Сохранить.
-     Роутер распакует install/${INSTALLER_NAME} и докачает пакеты с bin.entware.net
-     (нужен интернет на роутере).
+     Роутер установит Entware и ipset с флешки. Интернет на роутере не требуется.
   4. Дождись в Журнале (Диагностика) строк об успешной установке Entware.
 
 ${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}

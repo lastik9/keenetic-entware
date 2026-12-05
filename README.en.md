@@ -157,8 +157,8 @@ foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-Fil
 Expected SHA-256 (if even one doesn't match — **stop**, you downloaded the wrong version):
 
 ```
-prepare.ps1       cdac4d878fb1e07bb299287727c67f1193162ca2454d9cd9396ed223c054374d
-prepare-linux.sh  e52fd45ca2929eef9d253fc43a5febbbfe5117fe233830e2a1a2d4c6fb3b3412
+prepare.ps1       463ffd23519b045fd0148810475fc80ae199d87d65eb46bce580bbc18ce9e967
+prepare-linux.sh  1c5aefee51e94e0567c01e26c2e3c4a01e03eeb79eaf316711df95cc47ead30f
 prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be0f
 ```
 
@@ -291,7 +291,7 @@ After the drive is ready:
 
 1. Plug the flash drive into the Keenetic.
 2. Web interface → **General settings** → enable the components **OPKG (open package support)** and **Ext filesystem**.
-3. Go to the **OPKG** page → select the **OPKG** drive → **Save**. The router unpacks `install/<arch>-installer.tar.gz` and downloads the Entware packages from `bin.entware.net` (router needs internet).
+3. Go to the **OPKG** page → select the **OPKG** drive → **Save**. The router installs Entware, `curl`, and `ipset` from the drive. The steps are the same with or without WAN. The computer needs access to GitHub when preparing the drive. The router needs internet later to download the menu and the selected program.
 4. Watch the **System log** (Diagnostics) for the successful Entware install.
 
 > **Important: reboot the router when swapping drives.** If you pull one drive and insert another, always reboot the router before installing. Otherwise the router keeps traces of the previous drive (disk letters, stale OPKG config) and the install may fail with `exec format error` in the log. Simple rule: **one drive + reboot = clean start.**

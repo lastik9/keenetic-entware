@@ -442,6 +442,8 @@ ensure_tachyon_dependency() {
   local dependency="$1" attempt
   command -v "$dependency" >/dev/null 2>&1 && return 0
 
+  info "Обновляю списки пакетов Entware..."
+  opkg update || warn "Не все списки пакетов обновились. Пробую установить $dependency."
   info "Устанавливаю $dependency для Tachyon..."
   for attempt in 1 2 3; do
     if opkg install "$dependency" && command -v "$dependency" >/dev/null 2>&1; then

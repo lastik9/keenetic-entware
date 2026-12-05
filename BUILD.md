@@ -1,5 +1,13 @@
 # BUILD.md — сборка universal-бинарников e2fsprogs для macOS
 
+## Офлайн-установщики Entware
+
+`bash build-offline.sh output/offline-entware` собирает архивы для `mipsel`, `mips` и `aarch64` и пишет `SHA256SUMS`. Скрипт проверяет базовые архивы выпуска [necronicle/entware-offline 2026-10-14-2](https://github.com/necronicle/entware-offline/releases/tag/2026-10-14-2) и добавляет `ipset`, `libipset` и `libmnl` из индекса Entware для каждой архитектуры. Архивы сохраняют формат GNU tar, который проверен на Viva.
+
+В GitHub Releases загружаются три архива и `SHA256SUMS`. При подготовке нового выпуска обнови тег и контрольные суммы в `prepare.sh` и `prepare-linux.sh`, затем контрольную сумму `prepare-linux.sh` в инструкциях для Windows. Опубликуй архивы до обновления основной ветки, чтобы клиентские скрипты сразу могли их скачать.
+
+## Инструменты e2fsprogs
+
 Этот документ описывает, как один раз собрать пять инструментов e2fsprogs
 (universal: Apple Silicon + Intel) для пути «голого мака» — чтобы пользователю
 **не требовался Homebrew**:

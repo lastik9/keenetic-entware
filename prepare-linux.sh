@@ -34,10 +34,7 @@ EXT4_LABEL="OPKG"
 DRY_RUN="${DRY_RUN:-0}"
 ASSUME_YES="${ASSUME_YES:-0}"
 
-# --- URL bootstrap-installer'ов Entware (сверять с bin.entware.net) ---
-URL_MIPSEL="https://bin.entware.net/mipselsf-k3.4/installer/mipsel-installer.tar.gz"
-URL_MIPS="https://bin.entware.net/mipssf-k3.4/installer/mips-installer.tar.gz"
-URL_AARCH64="https://bin.entware.net/aarch64-k3.10/installer/aarch64-installer.tar.gz"
+INSTALLER_RELEASE=https://github.com/lastik9/keenetic-entware/releases/download/offline-entware-2026-12-06
 
 # ----------------------------------------------------------------------------
 # Вывод
@@ -286,18 +283,7 @@ fi
 # ----------------------------------------------------------------------------
 # 4. Выбор архитектуры (ARCH из окружения -> без меню; иначе интерактивно)
 # ----------------------------------------------------------------------------
-set_installer_url() {
-  case "$1" in
-    mipsel)  INSTALLER_URL="$URL_MIPSEL"  ;;
-    mips)    INSTALLER_URL="$URL_MIPS"    ;;
-    aarch64) INSTALLER_URL="$URL_AARCH64" ;;
-    *) return 1 ;;
-  esac
-  return 0
-}
-
 if [[ -n "${ARCH:-}" ]]; then
-  set_installer_url "$ARCH" || die "ARCH='$ARCH' некорректна (ожидается mipsel|mips|aarch64)."
   info "Архитектура задана окружением: $ARCH (меню пропущено)."
 else
   echo
@@ -318,30 +304,25 @@ ARCH
     3) ARCH="aarch64" ;;
     *) die "Некорректный выбор архитектуры." ;;
   esac
-  set_installer_url "$ARCH" || die "Внутренняя ошибка: неизвестная арка."
 fi
 INSTALLER_NAME="${ARCH}-installer.tar.gz"
+INSTALLER_URL="$INSTALLER_RELEASE/$INSTALLER_NAME"
+case "$ARCH" in
+  mipsel) INSTALLER_SHA256=1429446eccaa489935bad9e7203df5119cb7e6829a4d3b66f2bb5535d4a5ac61 ;;
+  mips) INSTALLER_SHA256=d950fab7088cba8c7357985bdd9e4f04c116c5a5cec5d6cfcf382436c79204fc ;;
+  aarch64) INSTALLER_SHA256=1153e73ba9a6a8e0b90bd1c0453572bdd991655c23212523e9837dd446119d3d ;;
+  *) die "Некорректная архитектура: $ARCH (ожидается mipsel|mips|aarch64)." ;;
+esac
 ok "Архитектура: $ARCH"
 
 # ----------------------------------------------------------------------------
 # 5. Скачиваем installer заранее (до разметки — чтобы не стирать зря)
 # ----------------------------------------------------------------------------
-# Находка #4: реальный хост installer'а может редиректить на CDN (напр. yacloud.entware.net),
-# и SNI-фильтр (whitelist провайдера/роутера) режет TLS именно к нему — при живом DNS и рабочем
-# корне домена. Бьём заранее по ФАКТИЧЕСКОМУ URL (1 байт, по редиректам), чтобы дать понятную
-# причину ДО тяжёлой закачки, а не голый 'curl (35) unexpected eof' на пустом месте.
-info "Проверяю доступность installer'а: $INSTALLER_URL"
-if ! curl -fsSL --range 0-0 --max-time 15 -o /dev/null "$INSTALLER_URL" 2>/dev/null; then
-  net_fail "Хост installer'а недоступен по HTTPS: $INSTALLER_URL
-    Вероятная причина — SNI-фильтр (whitelist провайдера/роутера) режет TLS к
-    bin.entware.net и/или его CDN (yacloud.entware.net, IP 158.160.45.54),
-    хотя DNS и корень домена могут отвечать. Внеси ОБА хоста в whitelist и повтори.
-    Проверка из этой же сети:  curl -I -L $INSTALLER_URL"
-fi
-
 info "Скачиваю $INSTALLER_NAME ..."
 if curl -fL --retry 3 -o "$WORKDIR/$INSTALLER_NAME" "$INSTALLER_URL"; then
   [[ -s "$WORKDIR/$INSTALLER_NAME" ]] || die "Скачанный installer пустой."
+  actual_sha256=$(sha256sum "$WORKDIR/$INSTALLER_NAME") || die "Не удалось вычислить SHA-256."
+  [[ "${actual_sha256%% *}" == "$INSTALLER_SHA256" ]] || die "Контрольная сумма офлайн-установщика не совпала."
   ok "Installer готов ($(du -h "$WORKDIR/$INSTALLER_NAME" | cut -f1))"
 else
   net_fail "Не удалось скачать installer. Проверь URL/интернет."
@@ -491,8 +472,7 @@ ${c_cyn}Дальнейшие шаги на роутере:${c_rst}
   2. Веб-интерфейс -> Общие настройки -> включи компоненты:
        «Поддержка открытых пакетов (OPKG)» и «Файловая система Ext».
   3. Страница OPKG -> выбери накопитель «${EXT4_LABEL}» -> Сохранить.
-     Роутер распакует install/${INSTALLER_NAME} и докачает пакеты с bin.entware.net
-     (нужен интернет на роутере).
+     Роутер установит Entware и ipset с флешки. Интернет на роутере не требуется.
   4. Дождись в Журнале (Диагностика) строк об успешной установке Entware.
 
 ${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}

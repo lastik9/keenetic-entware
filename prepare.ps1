@@ -223,7 +223,7 @@ function Wsl([string]$cmd) { wsl.exe -d $Distro -u root -- bash -c $cmd }
 # ---------------------------------------------------------------- 2. internet+DNS (conditional)
 function Ensure-WslNet {
   Info "Проверяю интернет в WSL..."
-  $host2 = "bin.entware.net"
+  $host2 = "github.com"
   $ip = (Wsl "getent hosts $host2 2>/dev/null | awk '{print `$1; exit}'").Trim()
 
   $bad = (-not $ip) -or ($ip -like "198.18.*")   # empty or fake-ip from proxy
