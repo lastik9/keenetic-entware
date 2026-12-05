@@ -367,19 +367,12 @@ ${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}
   Зайди по SSH (root / порт 222) и запусти хелпер. Для полной настройки
   со swap выбери «Полная настройка», затем нужную программу:
      (
-       retry_opkg() {
-         for delay in 5 10 0; do
-           opkg "\$@" && return 0
-           [ "\$delay" -gt 0 ] || return 1
-           printf 'opkg failed, retrying in %s s...\\n' "\$delay" >&2
-           sleep "\$delay"
-         done
+       retry() {
+         "\$@" || { sleep 5; "\$@"; } || { sleep 10; "\$@"; }
        }
-
-       retry_opkg update &&
-         retry_opkg install curl &&
-         curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \\
-           -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
+       retry opkg update && retry opkg install curl &&
+         curl -fsSL --retry 2 -o /tmp/router-setup.sh \\
+           https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
          sh /tmp/router-setup.sh
      )
 
