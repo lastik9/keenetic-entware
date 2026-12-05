@@ -811,6 +811,9 @@ e2fsck -f "$DEV" && resize2fs "$DEV"
 
 - [Entware](https://github.com/Entware/Entware) — система пакетов, под которую готовится флешка.
 - [e2fsprogs](https://github.com/tytso/e2fsprogs), Theodore Ts'o — `mke2fs` / `debugfs`.
+- [Tachyon](https://github.com/Dushnilin/tachyon) — управление прокси и маршрутизацией.
+- [Amnezia VPN](https://github.com/amnezia-vpn/amnezia-client) — клиент VPN от команды AmneziaWG.
+- [HydraRoute](https://github.com/Ground-Zerro/HydraRoute) — проект HydraRoute Neo для маршрутизации на Keenetic.
 - Инструкции сообщества: [Corvus-Malus/XKeen](https://github.com/Corvus-Malus/XKeen) и [MaxXxaM/keenetic-entware-flash](https://github.com/MaxXxaM/keenetic-entware-flash).
 
 ## Лицензия
