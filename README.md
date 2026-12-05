@@ -598,12 +598,37 @@ chmod +x backup-linux.sh
 
 Нужны: **WSL2 с Ubuntu**, права администратора, `usbipd-win` (ставится автоматически). Если WSL ещё нет — см. [«Если WSL не установлен»](#если-wsl-не-установлен).
 
-Положи [`backup.ps1`](backup.ps1), [`backup-linux.sh`](backup-linux.sh) и [`backup.bat`](backup.bat) **в одну папку** и запусти **двойным кликом по `backup.bat`** (права администратора обёртка поднимет сама через UAC). Правый клик по `.ps1` → «Выполнить с помощью PowerShell» часто не срабатывает. Тот же результат командой:
+Вставь этот блок в обычный PowerShell. Он скачает и проверит файлы для бэкапа, восстановления и клонирования.
 
+```powershell
+& {
+    $ErrorActionPreference = "Stop"
+    $folder = "C:\Keenetic\Backup"
+    New-Item -ItemType Directory -Path $folder -Force | Out-Null
+    $commit = "cf594ff614239aeeb80ef936ceb29850e61a5cce"
+    $base = "https://raw.githubusercontent.com/lastik9/keenetic-entware/$commit"
+    $files = [ordered]@{
+        "backup.bat" = "212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493"
+        "backup.ps1" = "5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59"
+        "backup-linux.sh" = "bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5"
+    }
+    foreach ($file in $files.Keys) {
+        $path = Join-Path $folder $file
+        $download = "$path.download"
+        try {
+            Invoke-WebRequest "$base/$file" -OutFile $download -UseBasicParsing
+            $sha256 = (Get-FileHash $download -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sha256 -ne $files[$file]) { throw "SHA-256 mismatch: $file" }
+            Move-Item -LiteralPath $download -Destination $path -Force
+            "$file  $sha256"
+        } finally {
+            if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Force }
+        }
+    }
+}
 ```
-cd "путь\к\папке"
-powershell -ExecutionPolicy Bypass -File .\backup.ps1
-```
+
+Открой `C:\Keenetic\Backup` и запусти `backup.bat`. Подтверди запрос UAC и выбери действие в меню. [Полная инструкция](BACKUP.md#windows)
 
 Запуск без параметров даёт меню. Либо **одна** из команд:
 

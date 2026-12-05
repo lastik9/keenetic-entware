@@ -53,22 +53,34 @@ backup.bat      : 212C1723047685AB991821DE9ADE4BC88D64BE002784F6AC03CF4CE8313384
 **0. Виртуализация в BIOS/UEFI.** Включить `Intel VT-x` / `Intel Virtualization Technology`,
 либо `AMD-V` / `SVM Mode`. Без неё WSL2 не поднимется.
 
-**Скачать и сверить одной командой** (обычный PowerShell) — тянет проверенную версию (пин `9e2116e`) и сразу считает хеши:
+Вставь этот блок в обычный PowerShell. Он скачает файлы в `C:\Keenetic\Backup` и проверит SHA-256 каждого файла перед сохранением.
 
 ```powershell
-mkdir C:\Keenetic\Backup -Force; cd C:\Keenetic\Backup
-$c="9e2116eb9da584e4fbad71041484c50fac3a2f46"
-$b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
-foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
-foreach($f in "backup.ps1","backup-linux.sh","backup.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
-```
-
-Ожидаемые SHA-256 (хоть один не совпал — скачай заново):
-
-```
-backup.ps1        5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59
-backup-linux.sh   bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5
-backup.bat        212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493
+& {
+    $ErrorActionPreference = "Stop"
+    $folder = "C:\Keenetic\Backup"
+    New-Item -ItemType Directory -Path $folder -Force | Out-Null
+    $commit = "cf594ff614239aeeb80ef936ceb29850e61a5cce"
+    $base = "https://raw.githubusercontent.com/lastik9/keenetic-entware/$commit"
+    $files = [ordered]@{
+        "backup.bat" = "212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493"
+        "backup.ps1" = "5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59"
+        "backup-linux.sh" = "bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5"
+    }
+    foreach ($file in $files.Keys) {
+        $path = Join-Path $folder $file
+        $download = "$path.download"
+        try {
+            Invoke-WebRequest "$base/$file" -OutFile $download -UseBasicParsing
+            $sha256 = (Get-FileHash $download -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sha256 -ne $files[$file]) { throw "SHA-256 mismatch: $file" }
+            Move-Item -LiteralPath $download -Destination $path -Force
+            "$file  $sha256"
+        } finally {
+            if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Force }
+        }
+    }
+}
 ```
 
 Затем — двойной клик по `backup.bat`. Либо вручную, файл за файлом:

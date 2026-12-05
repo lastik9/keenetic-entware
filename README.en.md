@@ -557,12 +557,37 @@ Environment variables: `DEV=/dev/sdX` — name the device up front and skip the 
 
 You'll need: **WSL2 with Ubuntu**, administrator rights, and `usbipd-win` (installed automatically). If you don't have WSL yet, see ["If WSL isn't installed"](#if-wsl-isnt-installed).
 
-Put [`backup.ps1`](backup.ps1) and [`backup-linux.sh`](backup-linux.sh) **in the same folder**, open PowerShell **as administrator**, and run:
+Paste this block into a regular PowerShell window to download and verify the files for backup, restore, and cloning.
 
+```powershell
+& {
+    $ErrorActionPreference = "Stop"
+    $folder = "C:\Keenetic\Backup"
+    New-Item -ItemType Directory -Path $folder -Force | Out-Null
+    $commit = "cf594ff614239aeeb80ef936ceb29850e61a5cce"
+    $base = "https://raw.githubusercontent.com/lastik9/keenetic-entware/$commit"
+    $files = [ordered]@{
+        "backup.bat" = "212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493"
+        "backup.ps1" = "5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59"
+        "backup-linux.sh" = "bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5"
+    }
+    foreach ($file in $files.Keys) {
+        $path = Join-Path $folder $file
+        $download = "$path.download"
+        try {
+            Invoke-WebRequest "$base/$file" -OutFile $download -UseBasicParsing
+            $sha256 = (Get-FileHash $download -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sha256 -ne $files[$file]) { throw "SHA-256 mismatch: $file" }
+            Move-Item -LiteralPath $download -Destination $path -Force
+            "$file  $sha256"
+        } finally {
+            if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Force }
+        }
+    }
+}
 ```
-cd "path\to\folder"
-powershell -ExecutionPolicy Bypass -File .\backup.ps1
-```
+
+Open `C:\Keenetic\Backup` and run `backup.bat`. Approve the UAC prompt and choose an operation from the menu. [Full instructions in Russian](BACKUP.md#windows)
 
 Running it with no parameters gives you a menu. Otherwise, **one** of these:
 
