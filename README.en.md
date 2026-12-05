@@ -10,9 +10,9 @@ All three platforms produce an **identical** result: an MBR layout with a swap p
 
 | Platform | Script | How it partitions | Status |
 |---|---|---|---|
-| **macOS** (Intel/Apple Silicon) | `prepare.sh` | natively (`diskutil` + downloaded `mke2fs`/`debugfs`) | tested on hardware |
-| **Linux** (desktop) | `prepare-linux.sh` | natively (`sfdisk` + `e2fsprogs`) | tested |
-| **Windows 10/11** | `prepare.ps1` | via WSL2 — runs `prepare-linux.sh` inside | tested |
+| **macOS** (Intel/Apple Silicon) | `prepare.sh` | natively (`diskutil` + downloaded `mke2fs`/`debugfs`) | offline install verified on Viva |
+| **Linux** (desktop) | `prepare-linux.sh` | natively (`sfdisk` + `e2fsprogs`) | preparation tested, offline run pending |
+| **Windows 10/11** | `prepare.ps1` | via WSL2 — runs `prepare-linux.sh` inside | preparation tested, offline run pending |
 
 ## Table of contents
 
@@ -42,7 +42,7 @@ Neither macOS nor Windows can create ext4 with built-in tools, and the usual gui
 
 Common to all platforms:
 - A USB flash drive (**everything on it will be erased**)
-- Internet on the computer (to download the installer) and on the router (to install Entware packages)
+- Internet on the computer to download the offline archive from GitHub. The router needs only local access to its web interface to install Entware from the drive. The menu and program installation need internet on the router.
 
 Per platform:
 - **macOS** — Apple Silicon or Intel. Homebrew is **not** required: if you already have `e2fsprogs` from Homebrew, the script uses it; otherwise it downloads prebuilt universal binaries from Releases.
@@ -50,9 +50,9 @@ Per platform:
 - **Windows** — Windows 10/11 x64, virtualization enabled in BIOS/UEFI, and a working **WSL2**. The script requests administrator rights itself (UAC). Everything else (WSL, Ubuntu, and usbipd if needed) it installs automatically.
 
 <details>
-<summary>The environment everything was verified on</summary>
+<summary>Environment used for earlier Windows tests</summary>
 
-The full cycle (prepare → backup → restore → clone → router) was run on:
+Before the switch to offline archives, the full cycle (prepare → backup → restore → clone → router) was tested on:
 
 ```
 Windows 11 build 26200.8875, PowerShell 5.1.26100.8875
@@ -144,7 +144,7 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` doesn't partition anything itself: it brings up **WSL2**, passes the flash drive through, and runs `prepare-linux.sh` inside (single source of truth — the same script used on native Linux).
 
-**Recommended — download and verify in one command** (regular PowerShell). Guarantees you pulled exactly the verified version (pin `cf594ff`), not someone else's or an outdated one:
+**Recommended — download and verify in one command** (regular PowerShell). These commands download the three offline-capable scripts from commit `cf594ff` and print their SHA-256 hashes.
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
@@ -162,7 +162,7 @@ prepare-linux.sh  1c5aefee51e94e0567c01e26c2e3c4a01e03eeb79eaf316711df95cc47ead3
 prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be0f
 ```
 
-Then double-click `prepare.bat` → "Run as administrator".
+Then double-click `prepare.bat` and approve the UAC prompt.
 
 Or manually, file by file:
 
@@ -175,7 +175,7 @@ powershell -ExecutionPolicy Bypass -File .\prepare.ps1
 
 From there the script does everything: requests administrator rights (UAC), installs WSL2 and Ubuntu if needed (`--web-download`, bypassing the Store), checks internet inside WSL (and offers to set a public DNS **inside WSL only**, if it's intercepted by a VPN/proxy), passes the flash drive into WSL, asks for architecture and drive (confirm by typing `YES`), runs the partitioning, and correctly returns the drive to the system when done.
 
-**The passthrough uses `usbipd-win` — identically on Windows 10 and Windows 11.** The script installs it via `winget` automatically and detects the right USB device by VID:PID (if it can't, it shows the list and asks you to enter the BUSID). The native `wsl --mount` does not work for removable USB drives (see [below](#why-wsl---mount-is-no-good-for-flash-drives)), so for flash drives it isn't even attempted.
+**The passthrough uses `usbipd-win` — identically on Windows 10 and Windows 11.** The script installs it via `winget` or directly from an MSI and detects the right USB device by VID:PID (if it can't, it shows the list and asks you to enter the BUSID). The native `wsl --mount` does not work for removable USB drives (see [below](#why-wsl---mount-is-no-good-for-flash-drives)), so for flash drives it isn't even attempted.
 
 > **⚠️ Don't run it through `| Tee-Object`.** The pipe re-encodes the output a second time in the outer PowerShell and mangles non-ASCII text, no matter what encoding settings are in place. If you need a log, use `Start-Transcript`.
 
@@ -292,7 +292,7 @@ After the drive is ready:
 1. Plug the flash drive into the Keenetic.
 2. Web interface → **General settings** → enable the components **OPKG (open package support)** and **Ext filesystem**.
 3. Go to the **OPKG** page → select the **OPKG** drive → **Save**. The router installs Entware, `curl`, and `ipset` from the drive. The steps are the same with or without WAN. The computer needs access to GitHub when preparing the drive. The router needs internet later to download the menu and the selected program.
-4. Watch the **System log** (Diagnostics) for the successful Entware install.
+4. In the **System log** (Diagnostics), wait for the installer message marked `[5/5]`. To test offline installation, disconnect WAN before plugging in the drive and keep it disconnected until that message appears. SSH on port 222 is also available on the local network.
 
 > **Important: reboot the router when swapping drives.** If you pull one drive and insert another, always reboot the router before installing. Otherwise the router keeps traces of the previous drive (disk letters, stale OPKG config) and the install may fail with `exec format error` in the log. Simple rule: **one drive + reboot = clean start.**
 
@@ -346,13 +346,13 @@ The ready-made file is in the repository: [`S51dropbear`](S51dropbear).
 
 ### Router setup (swap, XKeen, and Tachyon)
 
-After installing Entware from a drive prepared with the current script, connect over SSH (login `root`, port `222`) and run:
+After installing Entware, reconnect WAN if it was disconnected. Connect over SSH (login `root`, port `222`) and run:
 
 ```sh
 sh /opt/keenetic-setup.sh
 ```
 
-The bootstrap installs `curl` if needed and opens the current menu from GitHub. If downloading `curl` fails, it retries and automatically tries the [BFSU mirror listed by Entware](https://entware.net/mirrors.html).
+The offline installer includes `curl`. The bootstrap uses it to download the current menu from GitHub. On an older installation without `curl`, the bootstrap tries the main package feed and then the [BFSU mirror listed by Entware](https://entware.net/mirrors.html).
 
 For existing Entware installations without `/opt/keenetic-setup.sh`, use the following command if `curl` is already installed.
 
@@ -733,7 +733,7 @@ e2fsck -f "$DEV" && resize2fs "$DEV"
   sudo e2fsck -fn /dev/diskNs2 | tail -15
   ```
   A healthy result is 5 passes with no `Fix?` or `illegal block` lines, ending with `OPKG: NNNN/... files`.
-- The macOS `mke2fs`/`debugfs`/`e2image` binaries are built from e2fsprogs as **universal** (arm64 + x86_64), statically linked internally, so they depend only on `/usr/lib/libSystem`. See [BUILD.md](BUILD.md) to rebuild them yourself. On Linux and Windows nothing needs downloading.
+- The macOS `mke2fs`/`debugfs`/`e2image` binaries are built from e2fsprogs as **universal** (arm64 + x86_64), statically linked internally, so they depend only on `/usr/lib/libSystem`. See [BUILD.md](BUILD.md) to rebuild them yourself. Linux and Windows use the tools provided by the distribution.
 - `e2fsck` and `resize2fs` are included in the downloaded macOS bundle as well (together with `mke2fs`, `debugfs` and `e2image`), so the FS pre-check and shrink work on a bare Mac without Homebrew. If Homebrew's `e2fsprogs` is present the script prefers it; otherwise it falls back to the bundled tools. Only an older bundle that predates these binaries skips the check and shrink.
 
 ## Building the binaries yourself
@@ -744,8 +744,8 @@ See [BUILD.md](BUILD.md). In short: `bash build-macos-e2fsprogs.sh` downloads th
 
 - Only **removable** drives are listed — the system disk can't be selected.
 - You must type the exact device name (or `YES` on Windows) to confirm before anything is erased.
-- The downloaded binary bundle (macOS only) is checked against a pinned SHA-256. On Linux and Windows the tools come from the distro repositories, so there's nothing to download.
-- Change the default SSH password (`passwd root`) — `router-setup.sh` offers this itself.
+- The offline Entware archive is checked against a pinned SHA-256 on all platforms. The macOS e2fsprogs bundle has its own pinned SHA-256.
+- Change the default SSH password with `passwd root` after the first SSH login.
 
 ## Credits
 
