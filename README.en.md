@@ -765,7 +765,7 @@ See [BUILD.md](BUILD.md). In short: `bash build-macos-e2fsprogs.sh` downloads th
 - [Entware](https://github.com/Entware/Entware) — the package system this prepares a drive for.
 - [e2fsprogs](https://github.com/tytso/e2fsprogs) by Theodore Ts'o — `mke2fs` / `debugfs`.
 - [Tachyon](https://github.com/Dushnilin/tachyon) — proxy and routing management.
-- [Amnezia VPN](https://github.com/amnezia-vpn/amnezia-client) — the VPN client from the AmneziaWG team.
+- [Amnezia VPN](https://github.com/amnezia-vpn) — the Amnezia team's projects, including AmneziaWG.
 - [HydraRoute](https://github.com/Ground-Zerro/HydraRoute) — home of HydraRoute Neo for routing on Keenetic.
 - Community guides by [Corvus-Malus/XKeen](https://github.com/Corvus-Malus/XKeen) and [MaxXxaM/keenetic-entware-flash](https://github.com/MaxXxaM/keenetic-entware-flash).
 
