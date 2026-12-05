@@ -349,11 +349,25 @@ The ready-made file is in the repository: [`S51dropbear`](S51dropbear).
 After installing Entware, connect to the router over SSH (login `root`, port `222`). On a clean Entware install, install `curl`, then download and run the helper:
 
 ```sh
-opkg update && opkg install curl &&
-  curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
-    -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
-  sh /tmp/router-setup.sh
+(
+  retry_opkg() {
+    for delay in 5 10 0; do
+      opkg "$@" && return 0
+      [ "$delay" -gt 0 ] || return 1
+      printf 'opkg failed, retrying in %s s...\n' "$delay" >&2
+      sleep "$delay"
+    done
+  }
+
+  retry_opkg update &&
+    retry_opkg install curl &&
+    curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
+      -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
+    sh /tmp/router-setup.sh
+)
 ```
+
+If an Entware download fails, the command retries that step up to twice, with 5- and 10-second pauses.
 
 From the main menu choose **1 — Full setup** (swap and installation), **2 — Install a program only**, or **3 — Maintenance** (swap and SSH-222).
 

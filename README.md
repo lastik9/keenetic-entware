@@ -384,11 +384,25 @@ cat /proc/$(cat /opt/var/run/dropbear.pid)/comm     # tsmb-server — вот и 
 После установки Entware зайди на роутер по SSH (логин `root`, порт `222`). На чистом Entware установи `curl`, затем скачай и запусти хелпер:
 
 ```sh
-opkg update && opkg install curl &&
-  curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
-    -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
-  sh /tmp/router-setup.sh
+(
+  retry_opkg() {
+    for delay in 5 10 0; do
+      opkg "$@" && return 0
+      [ "$delay" -gt 0 ] || return 1
+      printf 'opkg failed, retrying in %s s...\n' "$delay" >&2
+      sleep "$delay"
+    done
+  }
+
+  retry_opkg update &&
+    retry_opkg install curl &&
+    curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
+      -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
+    sh /tmp/router-setup.sh
+)
 ```
+
+Если Entware вернёт временную ошибку загрузки, команда повторит шаг до двух раз с паузами 5 и 10 секунд.
 
 В главном меню выбери **1 — Полная настройка** (swap и установка), **2 — Только установка программы** или **3 — Обслуживание** (swap и SSH-222).
 

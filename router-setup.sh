@@ -3,11 +3,7 @@
 # router-setup.sh — настройка Keenetic/Netcraze после установки Entware
 # Запуск НА РОУТЕРЕ (после установки Entware), по SSH (порт 222).
 #
-# Установка на чистом Entware из SSH:
-#   opkg update && opkg install curl &&
-#     curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
-#       -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
-#     sh /tmp/router-setup.sh
+# Установка на чистом Entware: команда с повторами opkg описана в README.
 #
 # МЕНЮ при запуске:
 #   1) Полная настройка (swap, пакеты и установка программы)
