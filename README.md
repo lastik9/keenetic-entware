@@ -385,17 +385,32 @@ cat /proc/$(cat /opt/var/run/dropbear.pid)/comm     # tsmb-server — вот и 
 
 ```sh
 (
-  retry() {
-    "$@" || { sleep 5; "$@"; } || { sleep 10; "$@"; }
+  retry() { "$@" || { sleep 5; "$@"; } || { sleep 10; "$@"; }; }
+  mirror_curl() {
+    echo 'Entware: переключаю загрузку curl на зеркало BFSU...'
+    temp_dir=$(mktemp -d /tmp/entware-bootstrap.XXXXXX) || return 1
+    trap 'rm -rf "$temp_dir"' EXIT
+    mkdir "$temp_dir/lists" &&
+      awk -v lists="$temp_dir/lists" '
+        $1 == "lists_dir" || ($1 == "option" && $2 == "lists_dir") { next }
+        $1 == "src/gz" || $1 == "src" {
+          changed += sub(/^https?:\/\/bin[.]entware[.]net\//, "http://mirrors.bfsu.edu.cn/entware/", $3)
+        }
+        { print }
+        END { if (!changed) exit 1; print "lists_dir ext " lists }
+      ' /opt/etc/opkg.conf > "$temp_dir/opkg.conf" &&
+      retry opkg -f "$temp_dir/opkg.conf" update &&
+      retry opkg -f "$temp_dir/opkg.conf" install curl
   }
-  retry opkg update && retry opkg install curl &&
+
+  { (retry opkg update && retry opkg install curl) || mirror_curl; } &&
     curl -fsSL --retry 2 -o /tmp/router-setup.sh \
       https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
     sh /tmp/router-setup.sh
 )
 ```
 
-Если Entware вернёт временную ошибку загрузки, команда повторит шаг до двух раз с паузами 5 и 10 секунд.
+Если Entware вернёт временную ошибку загрузки, команда повторит шаг до двух раз с паузами 5 и 10 секунд. Если основной источник всё ещё недоступен, команда попробует [зеркало BFSU из списка Entware](https://entware.net/mirrors.html) с временной конфигурацией `opkg`.
 
 В главном меню выбери **1 — Полная настройка** (swap и установка), **2 — Только установка программы** или **3 — Обслуживание** (swap и SSH-222).
 

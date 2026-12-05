@@ -367,10 +367,25 @@ ${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}
   Зайди по SSH (root / порт 222) и запусти хелпер. Для полной настройки
   со swap выбери «Полная настройка», затем нужную программу:
      (
-       retry() {
-         "\$@" || { sleep 5; "\$@"; } || { sleep 10; "\$@"; }
+       retry() { "\$@" || { sleep 5; "\$@"; } || { sleep 10; "\$@"; }; }
+       mirror_curl() {
+         echo 'Entware: переключаю загрузку curl на зеркало BFSU...'
+         temp_dir=\$(mktemp -d /tmp/entware-bootstrap.XXXXXX) || return 1
+         trap 'rm -rf "\$temp_dir"' EXIT
+         mkdir "\$temp_dir/lists" &&
+           awk -v lists="\$temp_dir/lists" '
+             \$1 == "lists_dir" || (\$1 == "option" && \$2 == "lists_dir") { next }
+             \$1 == "src/gz" || \$1 == "src" {
+               changed += sub(/^https?:\\/\\/bin[.]entware[.]net\\//, "http://mirrors.bfsu.edu.cn/entware/", \$3)
+             }
+             { print }
+             END { if (!changed) exit 1; print "lists_dir ext " lists }
+           ' /opt/etc/opkg.conf > "\$temp_dir/opkg.conf" &&
+           retry opkg -f "\$temp_dir/opkg.conf" update &&
+           retry opkg -f "\$temp_dir/opkg.conf" install curl
        }
-       retry opkg update && retry opkg install curl &&
+
+       { (retry opkg update && retry opkg install curl) || mirror_curl; } &&
          curl -fsSL --retry 2 -o /tmp/router-setup.sh \\
            https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
          sh /tmp/router-setup.sh

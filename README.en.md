@@ -350,17 +350,32 @@ After installing Entware, connect to the router over SSH (login `root`, port `22
 
 ```sh
 (
-  retry() {
-    "$@" || { sleep 5; "$@"; } || { sleep 10; "$@"; }
+  retry() { "$@" || { sleep 5; "$@"; } || { sleep 10; "$@"; }; }
+  mirror_curl() {
+    echo 'Entware: trying the BFSU mirror for curl...'
+    temp_dir=$(mktemp -d /tmp/entware-bootstrap.XXXXXX) || return 1
+    trap 'rm -rf "$temp_dir"' EXIT
+    mkdir "$temp_dir/lists" &&
+      awk -v lists="$temp_dir/lists" '
+        $1 == "lists_dir" || ($1 == "option" && $2 == "lists_dir") { next }
+        $1 == "src/gz" || $1 == "src" {
+          changed += sub(/^https?:\/\/bin[.]entware[.]net\//, "http://mirrors.bfsu.edu.cn/entware/", $3)
+        }
+        { print }
+        END { if (!changed) exit 1; print "lists_dir ext " lists }
+      ' /opt/etc/opkg.conf > "$temp_dir/opkg.conf" &&
+      retry opkg -f "$temp_dir/opkg.conf" update &&
+      retry opkg -f "$temp_dir/opkg.conf" install curl
   }
-  retry opkg update && retry opkg install curl &&
+
+  { (retry opkg update && retry opkg install curl) || mirror_curl; } &&
     curl -fsSL --retry 2 -o /tmp/router-setup.sh \
       https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
     sh /tmp/router-setup.sh
 )
 ```
 
-If an Entware download fails, the command retries that step up to twice, with 5- and 10-second pauses.
+If an Entware download fails, the command retries that step up to twice, with 5- and 10-second pauses. If the primary feed still fails, the command tries the [BFSU mirror listed by Entware](https://entware.net/mirrors.html) with a temporary `opkg` configuration.
 
 From the main menu choose **1 — Full setup** (swap and installation), **2 — Install a program only**, or **3 — Maintenance** (swap and SSH-222).
 
