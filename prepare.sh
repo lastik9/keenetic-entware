@@ -254,8 +254,8 @@ run "diskutil partitionDisk $DISK MBR \
 
 SWAP_SLICE="${DISK}s1"
 EXT4_SLICE="${DISK}s2"
-SWAP_RAW="${SWAP_SLICE/\/dev\/disk/\/dev\/rdisk}"
-EXT4_RAW="${EXT4_SLICE/\/dev\/disk/\/dev\/rdisk}"
+SWAP_RAW="/dev/r${SWAP_SLICE#/dev/}"
+EXT4_RAW="/dev/r${EXT4_SLICE#/dev/}"
 
 # ----------------------------------------------------------------------------
 # 6. Форматируем ext4 (на свежих нодах, сразу после разметки)
@@ -365,8 +365,9 @@ ${c_cyn}Дальнейшие шаги на роутере:${c_rst}
 
 ${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}
   Зайди по SSH (root / порт 222) и запусти хелпер. Для полной настройки
-  со swap выбери в меню Tachyon (1) или XKeen (2). Две команды:
-     opkg update && opkg install wget-ssl ca-bundle ca-certificates
-     wget -T 15 -t 3 -qO- https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh | sh
+  со swap выбери «Полная настройка», затем нужную программу:
+     opkg update && opkg install curl &&
+     curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
+     sh /tmp/router-setup.sh
 
 NEXT

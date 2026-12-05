@@ -1,22 +1,19 @@
 #!/bin/sh
 #
-# router-setup.sh — настройка Keenetic/Netcraze после установки Entware, установка XKeen или Tachyon
+# router-setup.sh — настройка Keenetic/Netcraze после установки Entware
 # Запуск НА РОУТЕРЕ (после установки Entware), по SSH (порт 222).
 #
-# ВАЖНО: на чистом Entware нет ни curl, ни HTTPS-wget, поэтому сначала ставим
-# wget-ssl, и только потом качаем этот скрипт. Две команды:
-#
-#   opkg update && opkg install wget-ssl ca-bundle ca-certificates
-#   wget -T 15 -t 3 -qO- https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh | sh
-#
+# Установка на чистом Entware из SSH:
+#   opkg update && opkg install curl &&
+#     curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
+#       -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
+#     sh /tmp/router-setup.sh
 #
 # МЕНЮ при запуске:
-#   1) Полная настройка (swap + пакеты) + Tachyon
-#   2) Полная настройка (swap + пакеты + vim) и установка XKeen
-#   3) Только установка Tachyon
-#   4) Только установка XKeen (GitHub, при сбое — jsDelivr)
-#   5) Только swap (после восстановления флешки из бэкапа)
-#   6) Только фикс SSH-222 (протухший pid-файл dropbear)
+#   1) Полная настройка (swap, пакеты и установка программы)
+#   2) Только установка программы
+#   3) Обслуживание (swap и SSH-222)
+#   0) Назад в консоль
 #   q) Выход
 #
 # Окружение: BusyBox ash (не bash!). Только POSIX sh + возможности busybox.
@@ -30,13 +27,12 @@ err()  { printf '%s[x]%s %s\n' "$C_R" "$C_0" "$*" 1>&2; }
 die()  { err "$*"; exit 1; }
 # Интерактивный ввод под `wget | sh`: читаем с терминала
 TTY=/dev/tty
-ask() { # ask "вопрос" -> ответ в stdout; пусто если нет tty
+ask() { # ask "вопрос" -> ответ в stdout; ошибка при EOF или без tty
   _q="$1"
-  if [ -e "$TTY" ]; then
-    printf '%s' "$_q" > "$TTY"
-    read _a < "$TTY"
-    printf '%s' "$_a"
-  fi
+  [ -e "$TTY" ] || return 1
+  printf '%s' "$_q" > "$TTY" || return 1
+  read -r _a < "$TTY" || return 1
+  printf '%s' "$_a"
 }
 # Установщик XKeen с fallback: сначала GitHub, при недоступности — jsDelivr.
 # Запуск через /dev/tty, т.к. установщик интерактивный, а наш stdin занят трубой.
@@ -93,6 +89,7 @@ run_xkeen_installer() {
     warn "Установщик XKeen вернул код $_rc. Если что-то пошло не так — запусти вручную:"
     printf '  cd /tmp && sh -c "$(curl -sSL %s)"\n' "$_src"
   fi
+  return "$_rc"
 }
 # ----------------------------------------------------------------------------
 # DROPBEAR — фикс протухшего pid-файла (SSH на 222 не поднимается после ребута)
@@ -393,85 +390,338 @@ mode_xkeen_full() {
   check_components
   fix_dropbear
   offer_password_change
-  run_xkeen_installer
+  run_xkeen_installer || return $?
   echo
   ok "Полная настройка завершена. Рекомендуется перезагрузить роутер: reboot"
 }
 mode_xkeen_only() {
-  run_xkeen_installer
+  run_xkeen_installer || return $?
   echo
   ok "Готово. Если XKeen установлен впервые — рекомендуется reboot."
 }
 mode_swap_only() {
-  if setup_swap; then
-    echo
-    ok "Swap готов. Текущее состояние (/proc/swaps):"
-    # заголовок + строки со swap-разделами (тип 'partition'/'file'), без слова 'swap'
-    head -n1 /proc/swaps 2>/dev/null
-    grep -v '^Filename' /proc/swaps 2>/dev/null || warn "swap не активен."
-  fi
+  setup_swap || return $?
+  echo
+  ok "Swap готов. Текущее состояние (/proc/swaps):"
+  head -n1 /proc/swaps 2>/dev/null
+  grep -v '^Filename' /proc/swaps 2>/dev/null || warn "swap не активен."
 }
 mode_dropbear_only() {
   fix_dropbear
 }
-mode_tachyon_full() {
+install_with_swap() {
   if ! setup_swap; then
-    err "Не удалось настроить swap. Для установки Tachyon отдельно выбери пункт 3."
+    err "Не удалось настроить swap. Запусти хелпер снова и выбери «Только установка программы»."
     return 1
   fi
-  run_tachyon_installer
+  "$@"
 }
+download_file() {
+  case "${3:-wget}" in
+    wget) wget -T 10 -t 2 -O "$2" "$1" ;;
+    curl) _fetch "$1" > "$2" ;;
+    *) return 1 ;;
+  esac && [ -s "$2" ]
+}
+download_script() {
+  download_file "$1" "$2" "${3:-wget}" && grep -q '^#!' "$2" && sh -n "$2"
+}
+feed_has_package() {
+  wget -qO- -T 8 -t 1 "$1/Packages.gz" | gzip -dc 2>/dev/null | grep -Fxq "Package: $2"
+}
+package_installed() {
+  opkg status "$1" 2>/dev/null | grep -Eq '^Status: .* installed$'
+}
+
+download_tachyon_script() {
+  info "Скачиваю установщик Tachyon с GitHub через $1..."
+  if download_script "$2" "$4" "$1"; then
+    return 0
+  fi
+  warn "$1 не получил установщик с GitHub. Пробую jsDelivr."
+  download_script "$3" "$4" "$1"
+}
+
 run_tachyon_installer() (
-  _url="https://raw.githubusercontent.com/Dushnilin/tachyon/2.0/install.sh"
-  info "--- Установка Tachyon 2.x ---"
-  command -v wget >/dev/null 2>&1 || die "Нужен wget: opkg install wget-ssl ca-bundle ca-certificates"
+  _edition="$1"
+  _channel="$2"
+  shift 2
+  _url="https://raw.githubusercontent.com/Dushnilin/tachyon/main/install.sh"
+  _mirror="https://cdn.jsdelivr.net/gh/Dushnilin/tachyon@main/install.sh"
+  info "--- Установка Tachyon 2.x (редакция: $_edition) ---"
   command -v tar >/dev/null 2>&1 || die "Для распаковки нужен tar: opkg install tar"
   mkdir -p /opt/tmp || die "Не удалось создать /opt/tmp."
   _installer="$(mktemp /opt/tmp/tachyon-install.XXXXXX)" || die "Не удалось создать временный файл."
   trap 'rm -f "$_installer"' 0
   trap 'exit 1' HUP INT TERM
 
-  info "Скачиваю установщик Tachyon с GitHub..."
-  if ! wget -T 15 -t 3 -O "$_installer" "$_url" || [ ! -s "$_installer" ]; then
-    die "Не удалось скачать установщик: $_url"
+  _fetcher=wget
+  command -v curl >/dev/null 2>&1 && _fetcher=curl
+  if ! download_tachyon_script "$_fetcher" "$_url" "$_mirror" "$_installer"; then
+    if [ "$_fetcher" = wget ]; then
+      warn "wget не получил установщик и с jsDelivr. Переключаюсь на curl."
+      for _attempt in 1 2 3; do
+        if opkg install curl && command -v curl >/dev/null 2>&1; then
+          break
+        fi
+        [ "$_attempt" -lt 3 ] || die "Не удалось установить curl после трёх попыток. Проверь доступ к репозиторию Entware и повтори запуск."
+        warn "Не удалось установить curl. Повторяю через 2 секунды."
+        sleep 2
+      done
+      _fetcher=curl
+    else
+      warn "curl не получил установщик и с jsDelivr. Переключаюсь на wget."
+      _fetcher=wget
+    fi
+    download_tachyon_script "$_fetcher" "$_url" "$_mirror" "$_installer" ||
+      die "Не удалось скачать установщик Tachyon."
   fi
 
-  # stdin хелпера занят трубой wget | sh. Установщику нужен терминал для подтверждения.
-  (cd /opt/tmp && sh "$_installer" --platform entware --channel beta) < "$TTY" > "$TTY" 2>&1
+  (cd /opt/tmp && sh "$_installer" --platform entware --root /opt \
+    --edition "$_edition" --channel "$_channel" --yes "$@") < "$TTY" > "$TTY" 2>&1
   _rc=$?
   if [ "$_rc" -ne 0 ]; then
     err "Установщик Tachyon завершился с кодом $_rc."
   fi
   exit "$_rc"
 )
+
+# Entware публикует базовую архитектуру и может дополнительно объявлять вариант _kn.
+package_architecture() {
+  opkg print-architecture | awk '
+    $1 == "arch" {
+      sub(/_kn$/, "", $2)
+      if ($2 ~ /^(mipsel-3[.]4|mips-3[.]4|aarch64-3[.]10)$/) { print $2; exit }
+    }'
+}
+
+run_neo_installer() (
+  [ "$(id -u)" -eq 0 ] || die "Запусти хелпер из Entware SSH под root."
+  command -v wget >/dev/null 2>&1 || die "Нужен wget: opkg install wget-ssl ca-bundle ca-certificates"
+  _arch="$(package_architecture)"
+  case "$_arch" in
+    mipsel-3.4) _feed_path=mipselsf-k3.4 ;;
+    mips-3.4) _feed_path=mipssf-k3.4 ;;
+    aarch64-3.10) _feed_path=aarch64-k3.10 ;;
+    *) die "Архитектура Entware для HydraRoute Neo не определена." ;;
+  esac
+
+  info "--- Установка HydraRoute Neo ---"
+  info "Требования Neo: KeeneticOS новее 4.3.6 и компонент Xtables-addons для Netfilter."
+  _installer="$(mktemp /tmp/keenetic-neo.XXXXXX)" || die "Не удалось создать временный файл."
+  trap 'rm -f "$_installer"' 0
+  trap 'exit 1' HUP INT TERM
+  _primary="https://ground-zerro.github.io/release/keenetic"
+  _mirror="https://git.zerrolabs.org/Ground-Zerro/release"
+
+  select_neo_mirror() {
+    warn "Переключаюсь на Zerrolabs."
+    feed_has_package "$_mirror/pages/keenetic/$_feed_path" hrneo &&
+      download_script "$_mirror/refs/heads/main/keenetic/install-neo-ru.sh" "$_installer" ||
+      die "Не удалось получить установщик или индекс пакетов Neo с Zerrolabs."
+  }
+  install_neo_packages() {
+    LOGNAME=root sh "$_installer" < "$TTY" > "$TTY" 2>&1 &&
+      package_installed hrneo && package_installed hrweb && package_installed hrdns
+  }
+
+  info "Проверяю GitHub Pages и скачиваю установщик Neo..."
+  if feed_has_package "$_primary/$_feed_path" hrneo &&
+     download_script "$_primary/install-neo.sh" "$_installer"; then
+    if ! install_neo_packages; then
+      warn "Установка Neo с GitHub Pages не завершилась. Проверяю запасной источник."
+      select_neo_mirror
+      install_neo_packages || die "Установка Neo с Zerrolabs не завершилась. Проверь вывод opkg."
+    fi
+  else
+    select_neo_mirror
+    install_neo_packages || die "Установка Neo с Zerrolabs не завершилась. Проверь вывод opkg."
+  fi
+
+  pidof hrneo >/dev/null 2>&1 || die "Пакеты установлены, но служба hrneo не запущена. Проверь neo status и компоненты Keenetic."
+  ok "HydraRoute Neo запущен. Веб-панель HRweb: http://<IP роутера>:2000/"
+)
+
+install_awg_from_release() (
+  _arch="$1"
+  _temp="$(mktemp -d /tmp/keenetic-awg.XXXXXX)" || die "Не удалось создать временную папку."
+  trap 'rm -rf "$_temp"' 0
+  trap 'exit 1' HUP INT TERM
+  _project="hoaxisr/awg-manager"
+  download_file "https://api.github.com/repos/$_project/releases/latest" "$_temp/release.json" ||
+    die "Не удалось получить стабильный релиз AWG Manager с GitHub."
+  _version="$(sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' "$_temp/release.json" | head -n 1)"
+  [ -n "$_version" ] || die "Не удалось определить версию стабильного релиза AWG Manager."
+  _asset="awg-manager_${_version}_${_arch}-kn.ipk"
+  download_file "https://github.com/$_project/releases/download/v$_version/$_asset" "$_temp/$_asset" ||
+    die "Не удалось скачать пакет $_asset с GitHub."
+  opkg update || warn "Не все индексы обновились. Пробую установить пакет из GitHub."
+  opkg install "$_temp/$_asset" || die "opkg не смог установить резервный пакет AWG Manager."
+)
+
+run_awg_installer() (
+  [ "$(id -u)" -eq 0 ] || die "Запусти хелпер из Entware SSH под root."
+  command -v wget >/dev/null 2>&1 || die "Нужен wget: opkg install wget-ssl ca-bundle ca-certificates"
+  _arch="$(package_architecture)"
+  [ -n "$_arch" ] || die "Архитектура Entware для AWG Manager не определена."
+  _feed="https://repo.hoaxisr.ru/${_arch%-*}-k${_arch##*-}"
+  _config="/opt/etc/opkg/awg_manager.conf"
+  info "--- Установка AWG Manager ---"
+  info "Для AWG Manager нужен компонент WireGuard. Для sing-box нужна Entware на USB."
+
+  if feed_has_package "$_feed" awg-manager; then
+    mkdir -p /opt/etc/opkg || die "Не удалось создать /opt/etc/opkg."
+    printf 'src/gz hoaxisr %s\n' "$_feed" > "$_config" || die "Не удалось записать $_config."
+    opkg update || warn "Не все индексы обновились. Пробую установить AWG Manager."
+    if ! opkg install awg-manager; then
+      warn "Не удалось установить AWG Manager из репозитория. Пробую пакет из GitHub Releases."
+      install_awg_from_release "$_arch" || exit $?
+    fi
+  else
+    warn "Репозиторий AWG Manager недоступен. Пробую пакет из GitHub Releases."
+    install_awg_from_release "$_arch" || exit $?
+  fi
+
+  package_installed awg-manager || die "Пакет awg-manager отсутствует после установки."
+  if ! pidof awg-manager >/dev/null 2>&1; then
+    /opt/etc/init.d/S99awg-manager start && pidof awg-manager >/dev/null 2>&1 ||
+      die "AWG Manager установлен, но служба не запустилась."
+  fi
+  _port="$(sed -n 's/.*"port"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' /opt/etc/awg-manager/settings.json 2>/dev/null | head -n 1)"
+  ok "AWG Manager запущен. Веб-панель: http://<IP роутера>:${_port:-2222}/"
+)
+
+choose_program() {
+  printf '\n%s%s%s\n' "$C_C" "$1" "$C_0"
+  echo "  1) Tachyon"
+  echo "  2) XKeen (Mihomo / Clash)"
+  echo "  3) HydraRoute Neo"
+  echo "  4) AWG Manager"
+  echo "  0) Назад"
+  echo "  q) Выход"
+}
+
+choose_tachyon() {
+  TACHYON_TAG=""
+  while :; do
+    printf '\n%sTachyon — выбери редакцию%s\n' "$C_C" "$C_0"
+    echo "  1) Full (по умолчанию)"
+    echo "  2) Light"
+    echo "  0) Назад"
+    echo "  q) Выход"
+    TACHYON_CHOICE="$(ask "Номер (1/2/0/q, Enter — Full): ")" || exit 0
+    case "$TACHYON_CHOICE" in
+      1|"") TACHYON_EDITION=full ;;
+      2) TACHYON_EDITION=light ;;
+      0) return 1 ;;
+      q|Q) exit 0 ;;
+      *) warn "Некорректный выбор: $TACHYON_CHOICE"; continue ;;
+    esac
+
+    while :; do
+      printf '\n%sTachyon — выбери выпуск%s\n' "$C_C" "$C_0"
+      echo "  1) Stable — только стабильные выпуски (по умолчанию)"
+      echo "  2) Beta / RC — включая предварительные выпуски"
+      echo "  3) Auto — предварительный выпуск, если стабильного нет"
+      echo "  4) Указать версию 2.x вручную"
+      echo "  0) Назад"
+      echo "  q) Выход"
+      TACHYON_CHOICE="$(ask "Номер (1/2/3/4/0/q, Enter — Stable): ")" || exit 0
+      case "$TACHYON_CHOICE" in
+        1|"") TACHYON_CHANNEL=stable; return 0 ;;
+        2) TACHYON_CHANNEL=beta; return 0 ;;
+        3) TACHYON_CHANNEL=auto; return 0 ;;
+        4)
+          while :; do
+            TACHYON_TAG="$(ask "Тег релиза (например, v2.0.0, 0 — назад, q — выход): ")" || exit 0
+            case "$TACHYON_TAG" in
+              0) TACHYON_TAG=""; break ;;
+              q|Q) exit 0 ;;
+            esac
+            if printf '%s\n' "$TACHYON_TAG" | grep -Eq '^v2\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$'; then
+              TACHYON_CHANNEL=auto
+              return 0
+            fi
+            warn "Укажи тег в формате v2.0.0 или v2.0.0-rc.11."
+          done
+          ;;
+        0) break ;;
+        q|Q) exit 0 ;;
+        *) warn "Некорректный выбор: $TACHYON_CHOICE" ;;
+      esac
+    done
+  done
+}
 # ----------------------------------------------------------------------------
 # Точка входа
 # ----------------------------------------------------------------------------
 echo
-info "=== router-setup: настройка Entware, XKeen и Tachyon ==="
+info "=== router-setup: настройка Entware на Keenetic / Netcraze ==="
 echo
 # Проверки окружения
 [ -d /opt ] || die "Каталог /opt не найден. Entware не установлен?"
 command -v opkg >/dev/null 2>&1 || die "opkg не найден. Сначала установи Entware."
 ARCH="$(opkg print-architecture 2>/dev/null | grep -v '^arch all' | awk '{print $2}' | head -n1)"
 [ -n "$ARCH" ] && ok "Entware на месте, арка: $ARCH" || ok "Entware на месте."
-echo
-printf '%sЧто делаем?%s\n' "$C_C" "$C_0"
-echo "  1) Полная настройка (swap + пакеты) + Tachyon"
-echo "  2) Полная настройка (swap + пакеты + vim) и установка XKeen"
-echo "  3) Только установка Tachyon"
-echo "  4) Только установка XKeen (GitHub, при сбое — jsDelivr)"
-echo "  5) Только swap (после восстановления флешки из бэкапа)"
-echo "  6) Только фикс SSH-222 (протухший pid-файл dropbear)"
-echo "  q) Выход"
-CHOICE="$(ask "Номер (1/2/3/4/5/6/q): ")"
-case "$CHOICE" in
-  1) mode_tachyon_full ;;
-  2) mode_xkeen_full ;;
-  3) run_tachyon_installer ;;
-  4) mode_xkeen_only ;;
-  5) mode_swap_only ;;
-  6) mode_dropbear_only ;;
-  q|Q|"") info "Выход." ; exit 0 ;;
-  *) die "Некорректный выбор: $CHOICE" ;;
-esac
+while :; do
+  printf '\n%sЧто делаем?%s\n' "$C_C" "$C_0"
+  echo "  1) Полная настройка — swap, пакеты и установка программы"
+  echo "  2) Только установка программы — без настройки swap"
+  echo "  3) Обслуживание — swap и SSH-222"
+  echo "  0) Назад в консоль"
+  echo "  q) Выход"
+  CHOICE="$(ask "Номер (1/2/3/0/q): ")" || exit 0
+  case "$CHOICE" in
+    1|2)
+      while :; do
+        if [ "$CHOICE" = 1 ]; then
+          choose_program "Полная настройка — выбери программу"
+        else
+          choose_program "Только установка — выбери программу"
+        fi
+        PROGRAM="$(ask "Номер (1/2/3/4/0/q): ")" || exit 0
+        set --
+        case "$PROGRAM" in
+          1)
+            choose_tachyon || continue
+            INSTALL=run_tachyon_installer
+            set -- "$TACHYON_EDITION" "$TACHYON_CHANNEL"
+            [ -z "$TACHYON_TAG" ] || set -- "$@" --tag "$TACHYON_TAG"
+            ;;
+          2) INSTALL=mode_xkeen_only ;;
+          3) INSTALL=run_neo_installer ;;
+          4) INSTALL=run_awg_installer ;;
+          0) break ;;
+          q|Q) exit 0 ;;
+          *) warn "Некорректный выбор: $PROGRAM"; continue ;;
+        esac
+        case "$CHOICE:$PROGRAM" in
+          1:2) mode_xkeen_full ;;
+          1:*) install_with_swap "$INSTALL" "$@" ;;
+          *) "$INSTALL" "$@" ;;
+        esac
+        exit $?
+      done
+      ;;
+    3)
+      while :; do
+        echo
+        echo "Обслуживание"
+        echo "  1) Настроить swap (например, после восстановления флешки)"
+        echo "  2) Исправить запуск SSH-222 (Dropbear)"
+        echo "  0) Назад"
+        echo "  q) Выход"
+        SERVICE="$(ask "Номер (1/2/0/q): ")" || exit 0
+        case "$SERVICE" in
+          1) mode_swap_only; exit $? ;;
+          2) mode_dropbear_only; exit $? ;;
+          0) break ;;
+          q|Q) exit 0 ;;
+          *) warn "Некорректный выбор: $SERVICE" ;;
+        esac
+      done
+      ;;
+    0|q|Q) info "Выход."; exit 0 ;;
+    *) warn "Некорректный выбор: $CHOICE" ;;
+  esac
+done

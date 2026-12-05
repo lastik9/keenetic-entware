@@ -1,3 +1,4 @@
 build-e2fs/
 dist/
 *.kbak
+/BUGS.local.md

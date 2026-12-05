@@ -373,33 +373,45 @@ ps w | grep '[/]opt/sbin/dropbear'                  # пусто — демон�
 cat /proc/$(cat /opt/var/run/dropbear.pid)/comm     # tsmb-server — вот и виновник
 ```
 
-**Лечение** — пункт **6** в меню `router-setup.sh` («Только фикс SSH-222»). Он заменяет `dropbear_status` на проверку `/proc/<PID>/comm` (процесс действительно `dropbear`) и удаляет протухший pid-файл перед стартом. Оригинал сохраняется в `S51dropbear.bak`. Патч также накатывается автоматически в режиме **2** (полная настройка XKeen).
+**Лечение** — **«Обслуживание → Исправить запуск SSH-222»** в меню `router-setup.sh`. Он заменяет `dropbear_status` на проверку `/proc/<PID>/comm` (процесс действительно `dropbear`) и удаляет протухший pid-файл перед стартом. Оригинал сохраняется в `S51dropbear.bak`. Патч также накатывается автоматически в режиме «Полная настройка → XKeen».
 
-> **После `opkg upgrade dropbear` патч затирается** — пакет ставит свой init-скрипт. Прогони пункт 6 заново.
+> **После `opkg upgrade dropbear` патч затирается** — пакет ставит свой init-скрипт. Снова выбери «Обслуживание → Исправить запуск SSH-222».
 
 Готовый файл лежит в репозитории: [`S51dropbear`](S51dropbear).
 
 ### Настройка роутера (swap, XKeen и Tachyon)
 
-После установки Entware зайди на роутер по SSH (логин `root`, пароль `keenetic`, порт `222`) и запусти хелпер. На чистом Entware ещё нет HTTPS-клиента, поэтому сначала ставим `wget-ssl`, потом качаем скрипт — **две команды**:
+После установки Entware зайди на роутер по SSH (логин `root`, порт `222`). На чистом Entware установи `curl`, затем скачай и запусти хелпер:
 
+```sh
+opkg update && opkg install curl &&
+  curl -fsSL --connect-timeout 10 --max-time 120 --retry 2 \
+    -o /tmp/router-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
+  sh /tmp/router-setup.sh
 ```
-opkg update && opkg install wget-ssl ca-bundle ca-certificates
-wget -T 15 -t 3 -qO- \
-  https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh | sh
+
+В главном меню выбери **1 — Полная настройка** (swap и установка), **2 — Только установка программы** или **3 — Обслуживание** (swap и SSH-222).
+
+В меню программ **1 — Tachyon**, **2 — XKeen (Mihomo / Clash)**, **3 — HydraRoute Neo**, **4 — AWG Manager**. Например, `1 → 3` настраивает swap и устанавливает Neo, а `2 → 3` только устанавливает Neo. На любом экране меню `0` возвращает на предыдущий экран, а из главного меню — в консоль. `q` сразу закрывает установщик.
+
+Для Tachyon сначала выбери **Full** или **Light**, затем выпуск. **Stable** ставит только стабильные выпуски, **Beta / RC** включает предварительные, а **Auto** выбирает стабильный выпуск, если он доступен. Можно указать и точный тег, например `v2.0.0`. Нажми **Enter** на обоих шагах, чтобы установить **Full + Stable**.
+
+| Программа | Источники | Что нужно на роутере |
+|---|---|---|
+| [Tachyon](https://dushnilin.github.io/tachyon/01-installation/) | Официальный установщик из ветки `main` через GitHub Raw или jsDelivr. Хелпер предпочитает установленный `curl` и переключается между `curl` и `wget` после сбоя на обоих источниках. | Entware. Архитектуру установщик определяет автоматически. |
+| [XKeen](https://github.com/jameszeroX/XKeen) | GitHub Raw или jsDelivr. | Entware. На вопросы его установщика отвечай в том же окне. Полная настройка также ставит базовые пакеты и чинит SSH-222. |
+| [HydraRoute Neo](https://git.zerrolabs.org/Ground-Zerro/HydraRoute/tree/main/Neo) | GitHub Pages или установщик `install-neo-ru.sh` и пакеты с Zerrolabs. | KeeneticOS новее 4.3.6 и Xtables-addons для Netfilter. Панель HRweb на порту 2000. |
+| [AWG Manager](https://awgm.hoaxisr.ru/install/) | HTTPS-репозиторий автора или `.ipk` подходящей архитектуры из стабильного GitHub-релиза. | Компонент WireGuard. Панель обычно на порту 2222. Для sing-box нужна Entware на USB. |
+
+Хелпер сам скачивает установщики и пакеты. Для установки отсутствующих зависимостей нужен доступ к репозиториям Entware. После полной настройки работу автозапуска swap можно проверить после перезагрузки через `cat /proc/swaps`.
+
+Если после установки Tachyon панель недоступна и статус показывает `tachyon is stopped`, запусти сервис отдельной командой с компьютера (замени `<IP роутера>` на адрес роутера):
+
+```sh
+ssh -T -p 222 root@'<IP роутера>' '/opt/etc/init.d/S99tachyon start'
 ```
 
-Хелпер покажет **меню** из шести сценариев:
-
-1. **Полная настройка (swap + пакеты) + Tachyon** — включает swap, настраивает его автозапуск и затем запускает установщик Tachyon. Если настроить swap не удалось, для установки Tachyon отдельно доступен пункт 3.
-2. **Полная настройка + XKeen** — активирует **swap** (`mkswap` + автозапуск `S02swap`, поиск раздела по метке `SWAP`, устойчиво к смене буквы диска), обновит opkg и поставит базовые пакеты (`curl`, `tar`, `nano`, `vim`, `ca-bundle`), проверит компоненты роутера (netfilter, IPv6), накатит фикс `S51dropbear`, предложит сменить SSH-пароль и **сразу запустит установщик [XKeen](https://github.com/jameszeroX/XKeen)** (GitHub, при недоступности — зеркало jsDelivr).
-3. **Только установка Tachyon** — запускает тот же установщик, что и пункт 1, без настройки swap.
-4. **Только установка XKeen** — если Entware и swap уже настроены, нужен только прокси. Тот же fallback GitHub → jsDelivr.
-5. **Только swap** — быстрый путь после восстановления флешки из бэкапа: проверяет и включает swap (с человекочитаемой диагностикой и размером), настраивает автозапуск — ничего лишнего не переустанавливая.
-6. **Только фикс SSH-222** — чинит протухший pid-файл dropbear (см. раздел выше). Пригодится после `opkg upgrade dropbear`.
-Пункты 1 и 3 скачивают официальный [установщик Tachyon из ветки 2.0](https://github.com/Dushnilin/tachyon/blob/2.0/install.sh) и запускают его с `--platform entware --channel beta`. Он выбирает свежий выпуск 2.x, включая RC и беты, определяет архитектуру (`mipsel`, `mips` или `aarch64`) и доставляет свои зависимости. После установки адрес веб-панели — `http://<IP роутера>:1680/`.
-
-После настройки — перезагрузи роутер (`reboot`). Swap поднимется автоматически; проверить можно командой `cat /proc/swaps`.
+Если после перезагрузки Tachyon работает, а клиентский трафик через TProxy не проходит, на Keenetic проверен ручной обход: `/opt/etc/init.d/S99tachyon reconcile` в Entware SSH. [#696](https://github.com/Dushnilin/tachyon/issues/696) · [#698](https://github.com/Dushnilin/tachyon/issues/698)
 
 #### «Раздел с меткой SWAP не найден» на свежей флешке — это норма
 
@@ -652,7 +664,7 @@ INFO Load GeoSite rule: category-ads-all
 fatal error: runtime: out of memory
 ```
 
-Это **не повреждение образа**. Лечится одной командой на роутере — пункт **5) Только swap** в `router-setup.sh`:
+Это **не повреждение образа**. Лечится одной командой на роутере — пункт **«Обслуживание → Настроить swap»** в `router-setup.sh`:
 
 ```
 wget -T 15 -t 3 -O /tmp/rs.sh \

@@ -360,7 +360,7 @@ do_backup() {
   local finish="${1:-mount}"
   local DISK RAW EXT4_RAW OUT STAGE
   DISK="$(pick_disk 'Выбери флешку для СНЯТИЯ образа:')"
-  RAW="${DISK/\/dev\/disk/\/dev\/rdisk}"
+  RAW="/dev/r${DISK#/dev/}"
   EXT4_RAW="${RAW}s2"   # ext4 — второй раздел (наша разметка: s1=swap, s2=ext4)
   local desc; desc="$(diskutil info "$DISK" | awk -F: '/Device \/ Media Name|Disk Size/ {gsub(/^ +/,"",$2); print $2}' | paste -sd', ' -)"
   info "Источник: $DISK ($desc)"
@@ -461,7 +461,7 @@ do_restore() {
   fi
   local DISK RAW EXT4_RAW SWAP_DEV
   DISK="$(pick_disk 'Выбери флешку для ЗАПИСИ образа (будет СТЁРТА):')"
-  RAW="${DISK/\/dev\/disk/\/dev\/rdisk}"
+  RAW="/dev/r${DISK#/dev/}"
   EXT4_RAW="${RAW}s2"
   # Проверка вместимости.
   #   Образ с УЖАТОЙ ФС: размер исходного ДИСКА не значит ничего — важно лишь,
