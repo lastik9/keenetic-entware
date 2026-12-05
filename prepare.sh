@@ -231,6 +231,16 @@ else
   net_fail "Не удалось скачать installer. Проверь URL/интернет."
 fi
 
+SETUP_NAME=keenetic-setup.sh
+SETUP_URL=https://raw.githubusercontent.com/lastik9/keenetic-entware/main/keenetic-setup.sh
+info "Скачиваю $SETUP_NAME ..."
+if curl -fsSL --connect-timeout 10 --max-time 60 --retry 2 -o "$WORKDIR/$SETUP_NAME" "$SETUP_URL"; then
+  [[ -s "$WORKDIR/$SETUP_NAME" ]] && /bin/sh -n "$WORKDIR/$SETUP_NAME" ||
+    die "Стартовый скрипт пуст или содержит синтаксическую ошибку."
+else
+  net_fail "Не удалось скачать $SETUP_NAME с GitHub."
+fi
+
 # ----------------------------------------------------------------------------
 # 4. Права администратора (нужны для прямого доступа к устройству)
 # ----------------------------------------------------------------------------
@@ -275,12 +285,14 @@ run "sudo $MKE2FS -F -t ext4 -L $EXT4_LABEL -O ^64bit,^metadata_csum $EXT4_RAW"
 # ----------------------------------------------------------------------------
 info "Записываю $INSTALLER_NAME в /install на ext4 (debugfs)..."
 if [[ "$DRY_RUN" == "1" ]]; then
-  warn "(dry-run) sudo debugfs -w: mkdir /install; write $INSTALLER_NAME"
+  warn "(dry-run) debugfs -w: записал бы /install/$INSTALLER_NAME и /$SETUP_NAME"
 else
   sudo "$DEBUGFS" -w "$EXT4_RAW" 2>/dev/null <<EOF
 mkdir /install
 cd /install
 write $WORKDIR/$INSTALLER_NAME $INSTALLER_NAME
+cd /
+write $WORKDIR/$SETUP_NAME /$SETUP_NAME
 quit
 EOF
   ok "Installer записан в install/$INSTALLER_NAME"
@@ -320,6 +332,11 @@ if [[ "$DRY_RUN" != "1" ]]; then
     ok "ext4 читается, install/$INSTALLER_NAME на месте."
   else
     err "Не вижу install/$INSTALLER_NAME на ext4-разделе!"
+    verify_ok=0
+  fi
+
+  if ! sudo "$DEBUGFS" -R "cat /$SETUP_NAME" "$EXT4_RAW" 2>/dev/null | cmp -s - "$WORKDIR/$SETUP_NAME"; then
+    err "Не удалось проверить /$SETUP_NAME на ext4-разделе."
     verify_ok=0
   fi
 
@@ -366,29 +383,6 @@ ${c_cyn}Дальнейшие шаги на роутере:${c_rst}
 ${c_cyn}Настройка роутера (swap, Tachyon и XKeen):${c_rst}
   Зайди по SSH (root / порт 222) и запусти хелпер. Для полной настройки
   со swap выбери «Полная настройка», затем нужную программу:
-     (
-       retry() { "\$@" || { sleep 5; "\$@"; } || { sleep 10; "\$@"; }; }
-       mirror_curl() {
-         echo 'Entware: переключаю загрузку curl на зеркало BFSU...'
-         temp_dir=\$(mktemp -d /tmp/entware-bootstrap.XXXXXX) || return 1
-         trap 'rm -rf "\$temp_dir"' EXIT
-         mkdir "\$temp_dir/lists" &&
-           awk -v lists="\$temp_dir/lists" '
-             \$1 == "lists_dir" || (\$1 == "option" && \$2 == "lists_dir") { next }
-             \$1 == "src/gz" || \$1 == "src" {
-               changed += sub(/^https?:\\/\\/bin[.]entware[.]net\\//, "http://mirrors.bfsu.edu.cn/entware/", \$3)
-             }
-             { print }
-             END { if (!changed) exit 1; print "lists_dir ext " lists }
-           ' /opt/etc/opkg.conf > "\$temp_dir/opkg.conf" &&
-           retry opkg -f "\$temp_dir/opkg.conf" update &&
-           retry opkg -f "\$temp_dir/opkg.conf" install curl
-       }
-
-       { (retry opkg update && retry opkg install curl) || mirror_curl; } &&
-         curl -fsSL --retry 2 -o /tmp/router-setup.sh \\
-           https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
-         sh /tmp/router-setup.sh
-     )
+     sh /opt/keenetic-setup.sh
 
 NEXT

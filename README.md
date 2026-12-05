@@ -381,36 +381,19 @@ cat /proc/$(cat /opt/var/run/dropbear.pid)/comm     # tsmb-server — вот и 
 
 ### Настройка роутера (swap, XKeen и Tachyon)
 
-После установки Entware зайди на роутер по SSH (логин `root`, порт `222`). На чистом Entware установи `curl`, затем скачай и запусти хелпер:
+После установки Entware с флешки, подготовленной текущим скриптом, зайди по SSH (логин `root`, порт `222`) и выполни:
 
 ```sh
-(
-  retry() { "$@" || { sleep 5; "$@"; } || { sleep 10; "$@"; }; }
-  mirror_curl() {
-    echo 'Entware: переключаю загрузку curl на зеркало BFSU...'
-    temp_dir=$(mktemp -d /tmp/entware-bootstrap.XXXXXX) || return 1
-    trap 'rm -rf "$temp_dir"' EXIT
-    mkdir "$temp_dir/lists" &&
-      awk -v lists="$temp_dir/lists" '
-        $1 == "lists_dir" || ($1 == "option" && $2 == "lists_dir") { next }
-        $1 == "src/gz" || $1 == "src" {
-          changed += sub(/^https?:\/\/bin[.]entware[.]net\//, "http://mirrors.bfsu.edu.cn/entware/", $3)
-        }
-        { print }
-        END { if (!changed) exit 1; print "lists_dir ext " lists }
-      ' /opt/etc/opkg.conf > "$temp_dir/opkg.conf" &&
-      retry opkg -f "$temp_dir/opkg.conf" update &&
-      retry opkg -f "$temp_dir/opkg.conf" install curl
-  }
-
-  { (retry opkg update && retry opkg install curl) || mirror_curl; } &&
-    curl -fsSL --retry 2 -o /tmp/router-setup.sh \
-      https://raw.githubusercontent.com/lastik9/keenetic-entware/main/router-setup.sh &&
-    sh /tmp/router-setup.sh
-)
+sh /opt/keenetic-setup.sh
 ```
 
-Если Entware вернёт временную ошибку загрузки, команда повторит шаг до двух раз с паузами 5 и 10 секунд. Если основной источник всё ещё недоступен, команда попробует [зеркало BFSU из списка Entware](https://entware.net/mirrors.html) с временной конфигурацией `opkg`.
+Стартовый скрипт установит `curl`, если его ещё нет, и откроет актуальное меню с GitHub. При сбоях загрузки `curl` он повторит попытки и автоматически попробует [зеркало BFSU из списка Entware](https://entware.net/mirrors.html).
+
+Если Entware установлен ранее и `/opt/keenetic-setup.sh` отсутствует, для запуска с уже установленным `curl` используй команду ниже.
+
+```sh
+curl -fsSL --retry 2 -o /tmp/keenetic-setup.sh https://raw.githubusercontent.com/lastik9/keenetic-entware/main/keenetic-setup.sh && sh /tmp/keenetic-setup.sh
+```
 
 В главном меню выбери **1 — Полная настройка** (swap и установка), **2 — Только установка программы** или **3 — Обслуживание** (swap и SSH-222).
 
