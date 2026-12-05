@@ -1,0 +1,47 @@
+name: Check offline Entware updates
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: entware-update-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare release archives with upstream
+        run: |
+          python3 check-offline-updates.py > "$RUNNER_TEMP/entware-report.md"
+          cat "$RUNNER_TEMP/entware-report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Track changes in a single issue
+        run: |
+          set -euo pipefail
+          title="Обновления пакетов офлайн-установщиков Entware"
+          report="$RUNNER_TEMP/entware-report.md"
+          issue=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and .title == \"$title\") | .number")
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          if grep -q '^## Отличия' "$report"; then
+            if [[ -z "$issue" ]]; then
+              gh api --method POST "$endpoint" -f title="$title" -F body=@"$report" --jq .html_url
+            else
+              previous=$(gh api "$endpoint/$issue" --jq .body)
+              if [[ "$(cat "$report")" != "$previous" ]]; then
+                gh api --method PATCH "$endpoint/$issue" -F body=@"$report" --jq .html_url
+              fi
+            fi
+          elif [[ -n "$issue" ]]; then
+            gh api --method PATCH "$endpoint/$issue" -f state=closed --jq .html_url
+          fi
