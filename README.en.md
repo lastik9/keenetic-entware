@@ -375,7 +375,7 @@ For Tachyon, choose **Full** or **Light**, then select a release. **Stable** ins
 | [HydraRoute Neo](https://git.zerrolabs.org/Ground-Zerro/HydraRoute/tree/main/Neo) | GitHub Pages, with `install-neo-ru.sh` and the package feed from Zerrolabs as fallback. | KeeneticOS newer than 4.3.6 and Xtables-addons for Netfilter. HRweb runs on port 2000. |
 | [AWG Manager](https://awgm.hoaxisr.ru/install/) | The author's HTTPS feed or an architecture-matched `.ipk` from the stable GitHub release. | The WireGuard component. The web panel normally uses port 2222. Sing-box requires Entware on USB storage. |
 
-The helper downloads the installers and packages. Installing missing dependencies still requires access to the Entware feeds. After a full setup, reboot and use `cat /proc/swaps` to check swap autostart.
+The helper downloads the installers and packages. Before running the Tachyon installer, the helper checks for `ipset` and retries installation if the package is missing. Installing missing dependencies still requires access to the Entware feeds. After a full setup, reboot and use `cat /proc/swaps` to check swap autostart.
 
 If the panel is unreachable after installing Tachyon and the service reports `tachyon is stopped`, start it from your computer in a separate SSH command (replace `<router IP>` with the router address):
 

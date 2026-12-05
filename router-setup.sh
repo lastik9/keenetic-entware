@@ -438,6 +438,24 @@ download_tachyon_script() {
   download_script "$3" "$4" "$1"
 }
 
+ensure_tachyon_dependency() {
+  local dependency="$1" attempt
+  command -v "$dependency" >/dev/null 2>&1 && return 0
+
+  info "Устанавливаю $dependency для Tachyon..."
+  for attempt in 1 2 3; do
+    if opkg install "$dependency" && command -v "$dependency" >/dev/null 2>&1; then
+      return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      warn "Не удалось установить $dependency. Повторяю через 2 секунды."
+      sleep 2
+    fi
+  done
+  err "Не удалось установить $dependency после трёх попыток. Проверь доступ к репозиторию Entware и повтори запуск."
+  return 1
+}
+
 run_tachyon_installer() (
   _edition="$1"
   _channel="$2"
@@ -446,6 +464,7 @@ run_tachyon_installer() (
   _mirror="https://cdn.jsdelivr.net/gh/Dushnilin/tachyon@main/install.sh"
   info "--- Установка Tachyon 2.x (редакция: $_edition) ---"
   command -v tar >/dev/null 2>&1 || die "Для распаковки нужен tar: opkg install tar"
+  ensure_tachyon_dependency ipset || exit 1
   mkdir -p /opt/tmp || die "Не удалось создать /opt/tmp."
   _installer="$(mktemp /opt/tmp/tachyon-install.XXXXXX)" || die "Не удалось создать временный файл."
   trap 'rm -f "$_installer"' 0
@@ -456,14 +475,7 @@ run_tachyon_installer() (
   if ! download_tachyon_script "$_fetcher" "$_url" "$_mirror" "$_installer"; then
     if [ "$_fetcher" = wget ]; then
       warn "wget не получил установщик и с jsDelivr. Переключаюсь на curl."
-      for _attempt in 1 2 3; do
-        if opkg install curl && command -v curl >/dev/null 2>&1; then
-          break
-        fi
-        [ "$_attempt" -lt 3 ] || die "Не удалось установить curl после трёх попыток. Проверь доступ к репозиторию Entware и повтори запуск."
-        warn "Не удалось установить curl. Повторяю через 2 секунды."
-        sleep 2
-      done
+      ensure_tachyon_dependency curl || exit 1
       _fetcher=curl
     else
       warn "curl не получил установщик и с jsDelivr. Переключаюсь на wget."
