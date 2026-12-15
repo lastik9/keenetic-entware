@@ -2,7 +2,7 @@
 
 ## Офлайн-установщики Entware
 
-`bash build-offline.sh output/offline-entware` собирает архивы для `mipsel`, `mips` и `aarch64` и пишет `SHA256SUMS`. Скрипт проверяет базовые архивы выпуска [necronicle/entware-offline 2026-10-14-2](https://github.com/necronicle/entware-offline/releases/tag/2026-10-14-2) и добавляет `ipset`, `libipset` и `libmnl` из индекса Entware для каждой архитектуры. Архивы сохраняют формат GNU tar, который проверен на Viva.
+`bash build-offline.sh output/offline-entware` собирает архивы для `mipsel`, `mips` и `aarch64` и пишет `SHA256SUMS`. Сборщику нужны Python 3 и curl с поддержкой `--retry-all-errors`. Он проверяет базовые архивы выпуска [necronicle/entware-offline 2026-10-14-2](https://github.com/necronicle/entware-offline/releases/tag/2026-10-14-2), обновляет оба локальных фида из текущих индексов Entware и Keenetic и добавляет `ipset` в список устанавливаемых пакетов. Сборка проходит только при наличии всех зависимостей и совпадении SHA-256 каждого пакета с индексом. Архивы сохраняют формат GNU tar, который проверен на Viva.
 
 В GitHub Releases загружаются три архива и `SHA256SUMS`. Для нового выпуска обнови тег и контрольные суммы в `prepare.sh` и `prepare-linux.sh`. В инструкциях Windows в обоих README обнови пин на коммит с готовыми подготовщиками и SHA-256 трёх файлов с этого коммита. Опубликуй архивы до обновления основной ветки, чтобы клиентские скрипты сразу могли их скачать.
 

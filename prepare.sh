@@ -42,7 +42,7 @@ E2FS_BUNDLE_NAME="e2fsprogs-macos-universal.tar.gz"
 E2FS_BUNDLE_URL="https://github.com/${E2FS_OWNER_REPO}/releases/download/${E2FS_RELEASE_TAG}/${E2FS_BUNDLE_NAME}"
 E2FS_BUNDLE_SHA256="f5364b62a415ba34f9da8708048da468786fe137aa8d39d035b94de24beee833"   # sha256 тарбола для проверки целостности
 
-INSTALLER_RELEASE=https://github.com/lastik9/keenetic-entware/releases/download/offline-entware-2026-12-06
+INSTALLER_RELEASE=https://github.com/lastik9/keenetic-entware/releases/download/offline-entware-2026-12-15
 
 # ----------------------------------------------------------------------------
 # Вывод
@@ -217,9 +217,9 @@ esac
 INSTALLER_NAME="${ARCH}-installer.tar.gz"
 INSTALLER_URL="$INSTALLER_RELEASE/$INSTALLER_NAME"
 case "$ARCH" in
-  mipsel) INSTALLER_SHA256=1429446eccaa489935bad9e7203df5119cb7e6829a4d3b66f2bb5535d4a5ac61 ;;
-  mips) INSTALLER_SHA256=d950fab7088cba8c7357985bdd9e4f04c116c5a5cec5d6cfcf382436c79204fc ;;
-  aarch64) INSTALLER_SHA256=1153e73ba9a6a8e0b90bd1c0453572bdd991655c23212523e9837dd446119d3d ;;
+  mipsel) INSTALLER_SHA256=993c4feb327b8d80b97b610666f0bdab86a8d95ae056258cd587e519a59bb574 ;;
+  mips) INSTALLER_SHA256=8a43337ba606e8538bb3d23a3ec3de1abc19915fd2fa9cee1f3c6276be1a6240 ;;
+  aarch64) INSTALLER_SHA256=dd48efbc6164ba9f3e184b0bd11110c9bd86aeddfddd8675632812f722484b3a ;;
   *) die "Некорректная архитектура: $ARCH (ожидается mipsel|mips|aarch64)." ;;
 esac
 ok "Архитектура: $ARCH"
