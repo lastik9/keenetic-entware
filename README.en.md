@@ -12,7 +12,7 @@ All three platforms produce an **identical** result: an MBR layout with a swap p
 |---|---|---|---|
 | **macOS** (Intel/Apple Silicon) | `prepare.sh` | natively (`diskutil` + downloaded `mke2fs`/`debugfs`) | offline install verified on Viva |
 | **Linux** (desktop) | `prepare-linux.sh` | natively (`sfdisk` + `e2fsprogs`) | preparation tested, offline run pending |
-| **Windows 10/11** | `prepare.ps1` | via WSL2 — runs `prepare-linux.sh` inside | preparation tested, offline run pending |
+| **Windows 10/11** | `prepare.ps1` | via WSL2 — runs `prepare-linux.sh` inside | offline install on Viva verified with the December 6 release |
 
 ## Table of contents
 
@@ -144,11 +144,11 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` doesn't partition anything itself: it brings up **WSL2**, passes the flash drive through, and runs `prepare-linux.sh` inside (single source of truth — the same script used on native Linux).
 
-**Recommended — download and verify in one command** (regular PowerShell). These commands download the three offline-capable scripts from commit `cf594ff` and print their SHA-256 hashes.
+**Recommended — download and verify in one command** (regular PowerShell). These commands download the three offline-capable scripts from commit `496340a` and print their SHA-256 hashes.
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
-$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
+$c="496340af205be6c439ba9a2cd92b1c54abf3aa0f"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "prepare.bat","prepare.ps1","prepare-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
 foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
@@ -158,7 +158,7 @@ Expected SHA-256 (if even one doesn't match — **stop**, you downloaded the wro
 
 ```
 prepare.ps1       463ffd23519b045fd0148810475fc80ae199d87d65eb46bce580bbc18ce9e967
-prepare-linux.sh  1c5aefee51e94e0567c01e26c2e3c4a01e03eeb79eaf316711df95cc47ead30f
+prepare-linux.sh  439d5b3e471294dc585080ab3216b260275c2d039e574b0912365f758610e19a
 prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be0f
 ```
 

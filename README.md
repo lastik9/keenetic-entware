@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **macOS** (Intel/Apple Silicon) | `prepare.sh` | нативно (`diskutil` + скачиваемый `mke2fs`/`debugfs`) | офлайн-установка проверена на Viva |
 | **Linux** (десктоп) | `prepare-linux.sh` | нативно (`sfdisk` + `e2fsprogs`) | подготовка проверялась, офлайн-прогон ожидается |
-| **Windows 10/11** | `prepare.ps1` | через WSL2 — запускает внутри `prepare-linux.sh` | подготовка проверялась, офлайн-прогон ожидается |
+| **Windows 10/11** | `prepare.ps1` | через WSL2 — запускает внутри `prepare-linux.sh` | офлайн-установка на Viva проверена на выпуске от 6 декабря |
 
 ## Оглавление
 
@@ -149,11 +149,11 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` сам ничего не размечает: он поднимает **WSL2**, пробрасывает туда флешку и запускает внутри `prepare-linux.sh` (единый источник правды — тот же скрипт, что и на нативном Linux).
 
-**Рекомендуется — скачать и сверить одной командой** (обычный PowerShell). Команды скачивают три файла из коммита `cf594ff` с поддержкой офлайн-архивов и выводят их SHA-256.
+**Рекомендуется — скачать и сверить одной командой** (обычный PowerShell). Команды скачивают три файла из коммита `496340a` с поддержкой офлайн-архивов и выводят их SHA-256.
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
-$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
+$c="496340af205be6c439ba9a2cd92b1c54abf3aa0f"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "prepare.bat","prepare.ps1","prepare-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
 foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
@@ -163,7 +163,7 @@ foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-Fil
 
 ```
 prepare.ps1       463ffd23519b045fd0148810475fc80ae199d87d65eb46bce580bbc18ce9e967
-prepare-linux.sh  1c5aefee51e94e0567c01e26c2e3c4a01e03eeb79eaf316711df95cc47ead30f
+prepare-linux.sh  439d5b3e471294dc585080ab3216b260275c2d039e574b0912365f758610e19a
 prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be0f
 ```
 
