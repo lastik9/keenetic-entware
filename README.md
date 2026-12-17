@@ -318,7 +318,7 @@ wsl -e bash -c "timeout 3 bash -c 'echo > /dev/tcp/172.21.48.1/3240' && echo OPE
 | **mips** | Ultra SE (KN-2510), Giga SE (KN-2410), DSL (KN-2010), Skipper DSL (KN-2112), Duo (KN-2110), Hopper DSL (KN-3610); Zyxel Keenetic DSL, LTE, VOX |
 | **aarch64** | Titan SE (KN-4210, NC-4210), Titan (KN-1811, KN-1812), Ultra (NC-1812), Peak (KN-2710), Hero / Giga (KN-1012, KN-1013), Giga (NC-1012, NC-1013), Hopper (KN-3811, NC-3811), Hopper SE (KN-3812, NC-3812), Hopper DSL (KN-3611, NC-3611), Hopper 4G+ (KN-2312, NC-2312), Hero 5G (KN-4110, NC-4110) |
 
-Сверяй точный код: у Titan (KN-1810) нужен `mipsel`, у Titan (KN-1811/1812) — `aarch64`. У Hopper DSL (KN-3610) нужен `mips`, у Hopper DSL (KN-3611/NC-3611) — `aarch64`. Для Entware с флешки нужны поддержка USB-накопителей и компонент OPKG.
+Сверяй точный код: у Titan (KN-1810) нужен `mipsel`, у Titan (KN-1811/1812) — `aarch64`. У Hopper DSL (KN-3610) нужен `mips`, у Hopper DSL (KN-3611/NC-3611) — `aarch64`. Для Entware с флешки нужны компоненты «Поддержка накопителей», «Файловая система Ext» и OPKG.
 
 Если не уверен — посмотри модель на наклейке или в веб-интерфейсе роутера.
 
@@ -328,7 +328,7 @@ wsl -e bash -c "timeout 3 bash -c 'echo > /dev/tcp/172.21.48.1/3240' && echo OPE
 
 **Для установки Entware с флешки** проверь три пункта.
 
-- **Поддержка USB-накопителей** — если есть отдельный пункт, включи его.
+- **Поддержка накопителей** — если есть отдельный пункт, включи его.
 - **Файловая система Ext** — нужна для раздела ext4 на флешке.
 - **Поддержка открытых пакетов (OPKG)** — добавляет страницу **OPKG** в веб-интерфейс.
 

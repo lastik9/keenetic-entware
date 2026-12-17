@@ -282,7 +282,7 @@ If DISM **and** `sfc /scannow` both hang while the disk is healthy, the Windows 
 | **mips** | Ultra SE (KN-2510), Giga SE (KN-2410), DSL (KN-2010), Skipper DSL (KN-2112), Duo (KN-2110), Hopper DSL (KN-3610); Zyxel Keenetic DSL, LTE, VOX |
 | **aarch64** | Titan SE (KN-4210, NC-4210), Titan (KN-1811, KN-1812), Ultra (NC-1812), Peak (KN-2710), Hero / Giga (KN-1012, KN-1013), Giga (NC-1012, NC-1013), Hopper (KN-3811, NC-3811), Hopper SE (KN-3812, NC-3812), Hopper DSL (KN-3611, NC-3611), Hopper 4G+ (KN-2312, NC-2312), Hero 5G (KN-4110, NC-4110) |
 
-Check the exact model code. Titan (KN-1810) uses `mipsel`, while Titan (KN-1811/1812) uses `aarch64`. Hopper DSL (KN-3610) uses `mips`, while KN-3611/NC-3611 uses `aarch64`. Entware on a flash drive requires USB storage support and the OPKG component.
+Check the exact model code. Titan (KN-1810) uses `mipsel`, while Titan (KN-1811/1812) uses `aarch64`. Hopper DSL (KN-3610) uses `mips`, while KN-3611/NC-3611 uses `aarch64`. Entware on a flash drive requires storage support, the Ext filesystem and OPKG.
 
 If unsure, check your model on the sticker or in the router's web interface.
 
@@ -292,7 +292,7 @@ On a new router or after a factory reset, connect to the internet to download co
 
 **Required for Entware on a USB drive**
 
-- **USB storage support** — enable it if listed separately.
+- **Storage support** — enable it if listed separately.
 - **Ext filesystem** — lets the router read the ext4 partition on the drive.
 - **Open package support (OPKG)** — adds the **OPKG** page to the web interface.
 
