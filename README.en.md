@@ -302,6 +302,10 @@ On a new router or after a factory reset, connect to the internet to download co
 - **DNS-over-TLS proxy (DoT)** — for DNS queries over TLS.
 - **DNS-over-HTTPS proxy (DoH)** — for DNS queries over HTTPS.
 
+**If you use other drives**
+
+- **exFAT filesystem utility** — useful for managing exFAT partitions. The USB drive prepared by this script uses ext4 for its `OPKG` partition, so it does not need this utility.
+
 Apply the changes and wait for installation and reboot to finish. To use DoT or DoH, configure a DNS server for the selected protocol separately. You can skip DNS setup when installing Entware.
 
 ## On the router
