@@ -301,10 +301,10 @@ On a new router or after a factory reset, connect to the internet to download co
 - **SSH server** — provides access to the router CLI on port 22. Entware runs its own SSH server on port 222.
 - **DNS-over-TLS proxy (DoT)** — for DNS queries over TLS.
 - **DNS-over-HTTPS proxy (DoH)** — for DNS queries over HTTPS.
+- **Netfilter kernel modules** — for processing and redirecting traffic with XKeen.
+- **Xtables-addons for Netfilter** — extensions required by [HydraRoute Neo](https://git.zerrolabs.org/Ground-Zerro/HydraRoute/blob/main/Neo/README.md).
 
-**If you use other drives**
-
-- **exFAT filesystem utility** — useful for managing exFAT partitions. The USB drive prepared by this script uses ext4 for its `OPKG` partition, so it does not need this utility.
+**Optional** — install **Ext filesystem utilities** to format drives on the router. For a prepared drive, the **Ext filesystem** component is sufficient. **Do not reformat the `OPKG` partition** as this will erase the Entware installer.
 
 Apply the changes and wait for installation and reboot to finish. To use DoT or DoH, configure a DNS server for the selected protocol separately. You can skip DNS setup when installing Entware.
 
