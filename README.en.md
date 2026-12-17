@@ -21,6 +21,7 @@ All three platforms produce an **identical** result: an MBR layout with a swap p
   - [macOS](#macos) · [Linux](#linux) · [Windows](#windows)
   - [WSL2 installation and troubleshooting](#if-wsl-isnt-installed)
 - [Router architectures](#architecture-cheat-sheet)
+- [Preparing a new router](#preparing-a-new-router)
 - [Installing Entware on the router](#on-the-router)
   - [SSH access](#two-ssh-servers-port-222-and-port-22)
   - [Setting up swap, XKeen, and Tachyon](#router-setup-swap-xkeen-and-tachyon)
@@ -285,14 +286,29 @@ Check the exact model code. Titan (KN-1810) uses `mipsel`, while Titan (KN-1811/
 
 If unsure, check your model on the sticker or in the router's web interface.
 
+## Preparing a new router
+
+On a new router or after a factory reset, connect to the internet to download components. In the web interface, open **General system settings → Updates and components → Change component set**.
+
+**Required for Entware on a USB drive**
+
+- **USB storage support** — enable it if listed separately.
+- **Ext filesystem** — lets the router read the ext4 partition on the drive.
+- **Open package support (OPKG)** — adds the **OPKG** page to the web interface.
+
+**Recommended extras**
+
+- **SSH server** — provides access to the router CLI on port 22. Entware runs its own SSH server on port 222.
+- **DNS-over-TLS proxy (DoT)** — for DNS queries over TLS.
+- **DNS-over-HTTPS proxy (DoH)** — for DNS queries over HTTPS.
+
+Apply the changes and wait for installation and reboot to finish. To use DoT or DoH, configure a DNS server for the selected protocol separately. You can skip DNS setup when installing Entware.
+
 ## On the router
 
-After the drive is ready:
-
-1. Plug the flash drive into the Keenetic.
-2. Web interface → **General settings** → enable the components **OPKG (open package support)** and **Ext filesystem**.
-3. Go to the **OPKG** page → select the **OPKG** drive → **Save**. The router installs Entware, `curl`, and `ipset` from the drive. The steps are the same with or without WAN. The computer needs access to GitHub when preparing the drive. The router needs internet later to download the menu and the selected program.
-4. In the **System log** (Diagnostics), wait for the installer message marked `[5/5]`. To test offline installation, disconnect WAN before plugging in the drive and keep it disconnected until that message appears. SSH on port 222 is also available on the local network.
+1. Plug the prepared USB drive into the router.
+2. Go to the **OPKG** page → select the **OPKG** drive → **Save**. The router installs Entware, `curl`, and `ipset` from the drive. The steps are the same with or without WAN. The computer needs access to GitHub when preparing the drive. The router needs internet later to download the menu and the selected program.
+3. In the **System log** (Diagnostics), wait for the installer message marked `[5/5]`. To test offline installation, disconnect WAN before plugging in the drive and keep it disconnected until that message appears. SSH on port 222 is also available on the local network.
 
 > **Important: reboot the router when swapping drives.** If you pull one drive and insert another, always reboot the router before installing. Otherwise the router keeps traces of the previous drive (disk letters, stale OPKG config) and the install may fail with `exec format error` in the log. Simple rule: **one drive + reboot = clean start.**
 
