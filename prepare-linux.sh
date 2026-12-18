@@ -319,7 +319,7 @@ ok "Архитектура: $ARCH"
 # 5. Скачиваем installer заранее (до разметки — чтобы не стирать зря)
 # ----------------------------------------------------------------------------
 info "Скачиваю $INSTALLER_NAME ..."
-if curl -fL --retry 3 -o "$WORKDIR/$INSTALLER_NAME" "$INSTALLER_URL"; then
+if curl -fL --connect-timeout 15 --max-time 180 --retry 3 -o "$WORKDIR/$INSTALLER_NAME" "$INSTALLER_URL"; then
   [[ -s "$WORKDIR/$INSTALLER_NAME" ]] || die "Скачанный installer пустой."
   actual_sha256=$(sha256sum "$WORKDIR/$INSTALLER_NAME") || die "Не удалось вычислить SHA-256."
   [[ "${actual_sha256%% *}" == "$INSTALLER_SHA256" ]] || die "Контрольная сумма офлайн-установщика не совпала."

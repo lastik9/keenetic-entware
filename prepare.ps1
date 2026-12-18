@@ -98,8 +98,7 @@ function Ensure-Wsl {
   # уже-настроенные Win10/11, где WSL стоит). ВНИМАНИЕ: на чистой системе wsl.exe - это
   # inbox-ЗАГЛУШКА в System32: 'Get-Command wsl.exe' её находит, но движка нет, а
   # 'wsl --version' на ней возвращает НЕ ноль. Поэтому наличие wsl.exe ничего не значит.
-  $engineOk = $false
-  try { $null = (wsl.exe --version) 2>$null; $engineOk = ($LASTEXITCODE -eq 0) } catch { $engineOk = $false }
+  $engineOk = (Get-WslInfo "--version").Code -eq 0
 
   if (-not $engineOk) {
     # Движок не отвечает. Отличить "заглушка/компонентов нет" от "компоненты есть, ядро
@@ -143,8 +142,7 @@ function Ensure-Wsl {
     # (в отличие от чистой заглушки, где он просто печатал справку).
     Warn "Компоненты WSL включены, ядро не готово. Обновляю (wsl --update)..."
     wsl.exe --update | Out-Host
-    $null = (wsl.exe --version) 2>$null
-    if ($LASTEXITCODE -ne 0) {
+    if ((Get-WslInfo "--version").Code -ne 0) {
       Write-Host ""
       Warn "После 'wsl --update' движок ещё не отвечает - обычно помогает перезапуск."
       Write-Host "    ПЕРЕЗАГРУЗИ компьютер и запусти prepare.bat снова." -ForegroundColor Cyan
@@ -153,7 +151,9 @@ function Ensure-Wsl {
   }
 
   # is our distro installed
-  $installed = (wsl.exe -l -q) 2>$null | ForEach-Object { $_.Trim() } | Where-Object { $_ -eq $Distro }
+  $list = Get-WslInfo "-l -q"
+  if ($list.Code -ne 0) { Die "Не удалось получить список WSL. $($list.Detail) $($list.Text)" }
+  $installed = ($list.Text -split "\r?\n" | ForEach-Object { $_.Trim() }) -contains $Distro
   if (-not $installed) {
     Info "Ставлю $Distro (через --web-download, минуя Store)..."
     # --web-download: on Win10 the Store download often hangs at 0%
@@ -164,9 +164,7 @@ function Ensure-Wsl {
   }
 
   # final probe that the distro responds
-  $probe = (wsl.exe -d $Distro -u root -- bash -c "echo wsl_ok") 2>$null
-  if ($probe -notmatch "wsl_ok") { Die "$Distro не отвечает. Проверь установку WSL и повтори." }
-  Ok "$Distro готов."
+  Assert-WslReady
 }
 
 # keep WSL alive (background sleep) so usbipd/attach doesn't lose the VM
@@ -220,38 +218,182 @@ function Stop-WslKeepAlive {
 # run a bash string in WSL, return stdout
 function Wsl([string]$cmd) { wsl.exe -d $Distro -u root -- bash -c $cmd }
 
-# ---------------------------------------------------------------- 2. internet+DNS (conditional)
-function Ensure-WslNet {
-  Info "Проверяю интернет в WSL..."
-  $host2 = "github.com"
-  $ip = (Wsl "getent hosts $host2 2>/dev/null | awk '{print `$1; exit}'").Trim()
-
-  $bad = (-not $ip) -or ($ip -like "198.18.*")   # empty or fake-ip from proxy
-  if (-not $bad) {
-    # resolve works - check a real download
-    $probe = (Wsl "curl -fsS --max-time 8 -o /dev/null -w ok https://$host2/ 2>/dev/null").Trim()
-    if ($probe -eq "ok") { Ok "Базовая сеть в WSL есть ($host2 -> $ip). Доступность installer'а проверю перед закачкой."; return }
-    $bad = $true
-  }
-
-  if ($KeepWslDns) { Warn "Интернет в WSL недоступен, но -KeepWslDns задан - не трогаю DNS."; return }
-
-  Warn "Интернет в WSL недоступен (DNS перехвачен прокси/VPN или роутером: '$ip')."
-  Write-Host "    Можно прописать WSL публичный DNS (1.1.1.1 + 77.88.8.8)." -ForegroundColor Yellow
-  Write-Host "    Это НЕ меняет настройки Windows и касается только WSL." -ForegroundColor Yellow
-  $ans = Read-Host "    Прописать DNS в WSL? (y/n)"
-  if ($ans -notmatch '^[yY]') { Die "Без интернета в WSL не скачать installer. Прерываю." }
-
-  Wsl "printf '[network]\ngenerateResolvConf=false\n' > /etc/wsl.conf" | Out-Null
-  wsl.exe --shutdown | Out-Null
-  Start-Sleep -Seconds 2
-  Wsl "rm -f /etc/resolv.conf; printf 'nameserver 1.1.1.1\nnameserver 77.88.8.8\n' > /etc/resolv.conf" | Out-Null
-  Start-WslKeepAlive
-
-  $ip2 = (Wsl "getent hosts $host2 2>/dev/null | awk '{print `$1; exit}'").Trim()
-  if ((-not $ip2) -or ($ip2 -like "198.18.*")) { Die "DNS-фикс не помог ($host2 -> '$ip2'). Проверь сеть/прокси." }
-  Ok "DNS в WSL исправлен ($host2 -> $ip2)."
+# BEGIN WSL diagnostics (identical in both standalone launchers, checked by tests)
+function Invoke-WslProbe([string]$Command, [int]$Seconds = 15, [string]$Options = "") {
+  # No PowerShell pipeline: keep stderr and the actual process exit code separate.
+  $p = New-Object System.Diagnostics.Process
+  $si = $p.StartInfo
+  $si.FileName = "wsl.exe"
+  $si.Arguments = if ($Options) { $Options } else { "-d $Distro -u root --exec bash -s" }
+  $si.UseShellExecute = $false
+  $si.CreateNoWindow = $true
+  $si.RedirectStandardInput = $true
+  $si.RedirectStandardOutput = $true
+  $si.RedirectStandardError = $true
+  $si.StandardOutputEncoding = $si.StandardErrorEncoding = [Text.Encoding]::UTF8
+  $r = [pscustomobject]@{ Code = -1; Text = ""; Detail = ""; Completed = $false }
+  try {
+    if (-not $p.Start()) { throw "wsl.exe не запущен" }
+    $stdout = $p.StandardOutput.ReadToEndAsync()
+    $stderr = $p.StandardError.ReadToEndAsync()
+    if ($Command) {
+      $bytes = [Text.Encoding]::UTF8.GetBytes(($Command -replace "`r","") + "`n")
+      $p.StandardInput.BaseStream.Write($bytes,0,$bytes.Length)
+    }
+    $p.StandardInput.Close()
+    if (-not $p.WaitForExit($Seconds * 1000)) {
+      $p.Kill()
+      throw "wsl.exe не ответил за $Seconds с."
+    }
+    if (-not ($stdout.Wait(1000) -and $stderr.Wait(1000))) { throw "Нет ответа от потоков wsl.exe." }
+    $r.Text = ($stdout.Result -replace "`0","").Trim()
+    $r.Detail = ($stderr.Result -replace "`0","").Trim()
+    $r.Code = $p.ExitCode
+    $r.Completed = $true
+  } catch { $r.Detail = $_.Exception.Message }
+  finally { $p.Dispose() }
+  return $r
 }
+
+function Get-WslInfo([string]$Options) {
+  $r = Invoke-WslProbe "" 20 $Options
+  if (-not $r.Completed) { Die "WSL ($Options): $($r.Detail) Разметка не начата." }
+  return $r
+}
+
+function Assert-WslReady {
+  Info "Проверяю запуск $Distro в WSL (до 30 с)..."
+  $r = Invoke-WslProbe 'echo wsl_ok' 30
+  if ($r.Code -ne 0 -or $r.Text -ne "wsl_ok") {
+    Die "WSL не запустил команду в $Distro (код $($r.Code)). $($r.Detail) $($r.Text) Разметка не начата."
+  }
+  Ok "$Distro готов."
+}
+
+# Keep the original file (including a symlink) and identify our own replacement
+# by inode. Never overwrite another run's backup or a later resolver change.
+$script:TemporaryDns = $false
+function Enable-TemporaryDns {
+  if ($KeepWslDns -or $DryRun -or $script:TemporaryDns) { return }
+  Warn "Все процессы в $Distro временно будут использовать 1.1.1.1 и 77.88.8.8. Внутренние имена могут перестать работать."
+  if ((Read-Host "Применить до выхода из скрипта? [y/N]") -ne "y") { return }
+  $r = Invoke-WslProbe @'
+set -eu
+cd /etc
+d=keenetic-dns-backup
+mkdir -m 700 "$d" || exit 1
+trap 'rm -f "$d/original" "$d/temp" "$d/next"; rmdir "$d"' EXIT
+cp -a -- resolv.conf "$d/original"
+printf 'nameserver 1.1.1.1\nnameserver 77.88.8.8\n' > "$d/temp"
+chmod 644 "$d/temp"
+ln "$d/temp" "$d/next"
+trap - EXIT
+mv -Tf "$d/next" resolv.conf
+'@
+  if ($r.Code -ne 0) {
+    Die "Не удалось подтвердить смену DNS. Проверь /etc/keenetic-dns-backup и /etc/resolv.conf. $($r.Detail)"
+  }
+  $script:TemporaryDns = $true
+  Info "Временный DNS включён. Копия /etc/resolv.conf в /etc/keenetic-dns-backup/original."
+}
+
+function Restore-WslDns {
+  if (-not $script:TemporaryDns) { return }
+  $r = Invoke-WslProbe @'
+set -eu
+cd /etc
+d=keenetic-dns-backup
+test ! -L resolv.conf && test resolv.conf -ef "$d/temp" || exit 1
+printf 'nameserver 1.1.1.1\nnameserver 77.88.8.8\n' | cmp -s - resolv.conf
+mv -Tf "$d/original" resolv.conf
+rm "$d/temp"
+rmdir "$d"
+'@
+  if ($r.Code -ne 0) {
+    Warn "Проверь DNS вручную. Исходная конфигурация: /etc/keenetic-dns-backup/original. $($r.Detail)"
+    return
+  }
+  Ok "Исходный DNS в $Distro восстановлен."
+  $script:TemporaryDns = $false
+}
+
+function Show-WslNetwork {
+  $cfg = Invoke-WslProbe 'grep -E "^[[:space:]]*nameserver[[:space:]]" /etc/resolv.conf; ip route show default' 5
+  Info "DNS и маршрут WSL: $($cfg.Text) $($cfg.Detail)"
+  $ping = Invoke-WslProbe 'timeout 4s ping -c 1 -W 2 1.1.1.1' 6
+  if ($ping.Code -eq 0) { Ok "1.1.1.1 отвечает на ping. Это не проверка DNS." }
+  else { Warn "Ping 1.1.1.1 не удался. ICMP может быть заблокирован. $($ping.Detail)" }
+  Warn "Проверь VPN, прокси и DNS. Если роутеры подключены каскадом, проверь Tachyon и XKeen на обоих."
+}
+
+function Ensure-WslNet([string]$Target) {
+  while ($true) {
+    Info "Проверяю DNS в WSL для $Target (10 с, запуск WSL до 15 с)..."
+    $dns = Invoke-WslProbe "timeout -k 2s 10s getent ahosts $Target"
+    $dnsOk = $dns.Code -eq 0 -and $dns.Text -match '(?m)^([0-9a-fA-F:.]+)\s'
+    $canFix = $false
+    $web = $null
+    if ($dns.Code -notin 0,1,2,3,124,137) {
+      Warn "Ошибка запуска проверки WSL (код $($dns.Code)). $($dns.Detail) $($dns.Text)"
+    } else {
+      if ($dnsOk) {
+        Ok "DNS: $Target -> $($Matches[1])"
+        if ($dns.Text -match '(?m)^198\.(18|19)\.') { Info "Возможен Fake-IP прокси. Проверяю доступ по HTTPS." }
+      } else {
+        $reason = if ($dns.Code -in 124,137) { "тайм-аут 10 с" } else { "нет адреса" }
+        Warn "DNS: $Target - $reason (код $($dns.Code)). $($dns.Detail)"
+      }
+      # An HTTPS proxy may resolve the name itself, even when getent failed.
+      Info "Проверяю HTTPS https://$Target/ (до 10 с)..."
+      $web = Invoke-WslProbe "timeout -k 1s 12s curl -q -fsSL --connect-timeout 5 --max-time 10 -o /dev/null -w '%{http_code}' https://$Target/"
+      if ($web.Code -eq 0 -and $web.Text -match '^2\d\d$') {
+        Ok "HTTPS доступен (HTTP $($web.Text))."
+        return
+      }
+      if ($web.Code -eq 127 -and $dnsOk -and $web.Detail -match 'curl') {
+        Warn "curl пока не установлен. Доступ проверится при загрузке зависимостей."
+        return
+      }
+      $reason = switch ($web.Code) {
+        5 { "DNS прокси" }
+        6 { "DNS" }
+        7 { "TCP: соединение не установлено" }
+        22 { "ошибка HTTP" }
+        28 { "тайм-аут" }
+        35 { "TLS" }
+        60 { "сертификат TLS" }
+        124 { "тайм-аут" }
+        -1 { "запуск или выполнение WSL" }
+        default { "ошибка запроса" }
+      }
+      Warn "HTTPS: $reason (код $($web.Code), HTTP $($web.Text)). $($web.Detail)"
+      $canFix = $web.Code -eq 6 -or (-not $dnsOk -and $web.Code -in 28,124,127)
+      if ($web.Code -ge 0) { Show-WslNetwork }
+    }
+    Info "Выбор и разметка USB-накопителя ещё не начались."
+    if ($script:TemporaryDns) {
+      Restore-WslDns
+      if ($script:TemporaryDns) { Die "Не удалось восстановить исходный DNS. Проверь настройки $Distro." }
+      $canFix = $false
+    }
+    if ($DryRun -and $null -ne $web -and $web.Code -ge 0) {
+      Warn "DRY-RUN: продолжаю без подтверждения сети и без изменения DNS."
+      return
+    }
+    $canFix = $canFix -and -not $KeepWslDns -and -not $DryRun
+    Info "1 - повторить проверку"
+    if ($canFix) { Info "2 - временно сменить DNS в $Distro и повторить проверку" }
+    Info "0 - выход"
+    $choice = Read-Host "Выбери действие"
+    if ($choice -eq "2" -and $canFix) {
+      Enable-TemporaryDns
+      if (-not $script:TemporaryDns) { Info "DNS оставлен без изменений." }
+      continue
+    }
+    if ($choice -ne "1") { Die "Проверка сети прервана. Накопитель не изменён." }
+  }
+}
+# END WSL diagnostics
 
 # ---------------------------------------------------------------- 3. deliver prepare-linux.sh
 function Deliver-Script {
@@ -726,7 +868,7 @@ function Find-WslDisk([double]$sizeBytes) {
 try {
   Ensure-Wsl
   Start-WslKeepAlive
-  Ensure-WslNet
+  Ensure-WslNet "github.com"
   Deliver-Script
   $arch = Choose-Arch
   $disk = Choose-UsbDisk
@@ -767,7 +909,7 @@ finally {
   } else {
     Detach-Usbipd
   }
-  Stop-WslKeepAlive
+  try { Restore-WslDns } finally { Stop-WslKeepAlive }
 }
 
 Write-Host ""
