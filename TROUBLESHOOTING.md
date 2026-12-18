@@ -36,6 +36,32 @@ usbipd unbind  --busid <BUSID>
 
 ## WSL2
 
+<a id="wsl-dns"></a>
+
+### Скрипт остановился на проверке интернета в WSL
+
+Если последнее сообщение — «Проверяю интернет в WSL…» или ошибка DNS, выбор и разметка флешки ещё не начались. Проверь из PowerShell доступ именно внутри Ubuntu.
+
+```powershell
+wsl -d Ubuntu -u root -- cat /etc/resolv.conf
+wsl -d Ubuntu -u root -- timeout -k 2s 10s getent ahosts github.com
+$LASTEXITCODE
+wsl -d Ubuntu -u root -- ping -c 1 -W 2 1.1.1.1
+wsl -d Ubuntu -u root -- curl -fsSL --connect-timeout 5 --max-time 10 -o /dev/null -w "%{http_code}" https://github.com/
+```
+
+- Код `124` после `getent` означает, что время ожидания истекло. Ответ на ping сам по себе не подтверждает работу DNS или HTTPS.
+- Если адрес получен, смотри ошибку `curl`. Проверь прокси, доступ к HTTPS и сертификаты. Адрес из диапазона `198.18.0.0/15` может выдать работающий прокси.
+- При каскаде роутеров проверь DNS, VPN и правила Tachyon или XKeen на каждом из них. После исправления нажми `1` в окне скрипта. Для выхода нажми `0`.
+
+При ошибке DNS пункт `2` после подтверждения временно задаёт `1.1.1.1` и `77.88.8.8` для всей Ubuntu. В некоторых сетях публичные DNS недоступны. С параметрами `-KeepWslDns` или `-DryRun` скрипт не предлагает замену. При неудачной повторной проверке или штатном выходе скрипт восстанавливает прежний файл или ссылку. Файл `/etc/wsl.conf` не меняется.
+
+**После аварийного закрытия окна** убедись, что другие запуски закончились. Проверь `wsl -d Ubuntu -u root -- ls -li /etc/resolv.conf /etc/keenetic-dns-backup/`. Если резервная копия осталась, следующая команда восстановит её только при совпадении файла и содержимого с временным DNS. При ошибке сохрани копию для ручной проверки.
+
+```powershell
+wsl -d Ubuntu -u root -- bash -c 'set -e; cd /etc; test ! -L resolv.conf; test resolv.conf -ef keenetic-dns-backup/temp; { echo nameserver 1.1.1.1; echo nameserver 77.88.8.8; } | cmp -s - resolv.conf; mv -Tf keenetic-dns-backup/original resolv.conf; rm keenetic-dns-backup/temp; rmdir keenetic-dns-backup'
+```
+
 ### Чистая Windows 10: WSL не ставится «с нуля»
 **Причина.** Inbox-`wsl.exe` — заглушка без движка; `wsl --update` печатает справку вместо установки.
 

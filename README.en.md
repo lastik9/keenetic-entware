@@ -145,11 +145,11 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` doesn't partition anything itself: it brings up **WSL2**, passes the flash drive through, and runs `prepare-linux.sh` inside (single source of truth — the same script used on native Linux).
 
-**Recommended — download and verify in one command** (regular PowerShell). These commands download the three offline-capable scripts from commit `496340a` and print their SHA-256 hashes.
+**Recommended — download and verify in one command** (regular PowerShell). These commands download the three offline-capable scripts from commit `86b9ad5` and print their SHA-256 hashes.
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
-$c="496340af205be6c439ba9a2cd92b1c54abf3aa0f"
+$c="86b9ad5e2798981ae6f34d8157ff0bd074c556dc"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "prepare.bat","prepare.ps1","prepare-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
 foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
@@ -158,8 +158,8 @@ foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-Fil
 Expected SHA-256 (if even one doesn't match — **stop**, you downloaded the wrong version):
 
 ```
-prepare.ps1       463ffd23519b045fd0148810475fc80ae199d87d65eb46bce580bbc18ce9e967
-prepare-linux.sh  439d5b3e471294dc585080ab3216b260275c2d039e574b0912365f758610e19a
+prepare.ps1       c4ccd26f32b8afa5aa189afe7f16ae010f4167b6324aab9a4bac1b0e484ed401
+prepare-linux.sh  970201c2e97a039c8a6b924575df400bdfb3d67e344fd509e33cc7ccff4c8e3d
 prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be0f
 ```
 
@@ -174,11 +174,13 @@ Or manually, file by file:
 powershell -ExecutionPolicy Bypass -File .\prepare.ps1
 ```
 
-From there the script does everything: requests administrator rights (UAC), installs WSL2 and Ubuntu if needed (`--web-download`, bypassing the Store), checks internet inside WSL (and offers to set a public DNS **inside WSL only**, if it's intercepted by a VPN/proxy), passes the flash drive into WSL, asks for architecture and drive (confirm by typing `YES`), runs the partitioning, and correctly returns the drive to the system when done.
+From there the script does everything: requests administrator rights (UAC), installs WSL2 and Ubuntu if needed (`--web-download`, bypassing the Store), checks DNS and HTTPS in WSL, asks for the architecture and drive (confirm by typing `YES`), attaches the drive to WSL, runs the partitioning, and correctly returns the drive to the system when done.
 
 **The passthrough uses `usbipd-win` — identically on Windows 10 and Windows 11.** The script installs it via `winget` or directly from an MSI and detects the right USB device by VID:PID (if it can't, it shows the list and asks you to enter the BUSID). The native `wsl --mount` does not work for removable USB drives (see [below](#why-wsl---mount-is-no-good-for-flash-drives)), so for flash drives it isn't even attempted.
 
 > **⚠️ Don't run it through `| Tee-Object`.** The pipe re-encodes the output a second time in the outer PowerShell and mangles non-ASCII text, no matter what encoding settings are in place. If you need a log, use `Start-Transcript`.
+
+If the network check fails, check your VPN, proxy and router. Press `1` to retry or `0` to exit. For DNS failures, option `2` lets you temporarily use public resolvers in Ubuntu after confirmation. The script restores the original resolver on normal exit.
 
 Optional parameters: `-Arch mipsel|mips|aarch64` — skip the menu; `-DryRun` — dry run (nothing is written to the disk, but you still pick the drive and confirm); `-KeepWslDns` — don't touch WSL DNS; `-LinuxScript <path>` — use a specific `prepare-linux.sh`.
 
@@ -581,7 +583,7 @@ Paste this block into a regular PowerShell window to download the tools for back
 
 ```powershell
 mkdir C:\Keenetic\Backup -Force; cd C:\Keenetic\Backup
-$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
+$c="86b9ad5e2798981ae6f34d8157ff0bd074c556dc"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing -ErrorAction Stop }
 foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -591,7 +593,7 @@ Expected SHA-256 hashes:
 
 ```text
 backup.bat        212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493
-backup.ps1        5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59
+backup.ps1        a78932cf2d91747a39ea6dba61fd22eac2fe5a8e3fe38197bb627164de833ef3
 backup-linux.sh   bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5
 ```
 

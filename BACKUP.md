@@ -57,7 +57,7 @@ backup.bat      : 212C1723047685AB991821DE9ADE4BC88D64BE002784F6AC03CF4CE8313384
 
 ```powershell
 mkdir C:\Keenetic\Backup -Force; cd C:\Keenetic\Backup
-$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
+$c="86b9ad5e2798981ae6f34d8157ff0bd074c556dc"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing -ErrorAction Stop }
 foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -67,7 +67,7 @@ foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ "$f  " + (Get-FileHa
 
 ```text
 backup.bat        212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493
-backup.ps1        5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59
+backup.ps1        a78932cf2d91747a39ea6dba61fd22eac2fe5a8e3fe38197bb627164de833ef3
 backup-linux.sh   bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5
 ```
 
@@ -100,9 +100,8 @@ powershell -ExecutionPolicy Bypass -File .\backup.ps1
 При первом запуске обёртка поставит **usbipd-win** и **попросит перезагрузиться** — так и надо:
 свежая служба usbipd заработает только после ребута. **Перезагрузиться и запустить снова.**
 
-> **Про интернет в WSL.** Если DNS перехвачен VPN/прокси/роутером, обёртка предложит
-> прописать в WSL публичный DNS (1.1.1.1 + 77.88.8.8). Это меняет настройки **только внутри WSL**,
-> Windows не трогает. После установки пакетов интернет не нужен.
+> **Интернет в WSL** нужен для установки недостающих пакетов. Если все утилиты на месте, проверка сети пропускается. Для полностью автономного запуска положи `backup-linux.sh` рядом с `backup.ps1`.
+> При сбое сети нажми `1` для повторной проверки или `0` для выхода. Параметр `-KeepWslDns` запрещает менять DNS.
 
 ### Самый простой способ — меню (бэкап, restore и клон в одном месте)
 
@@ -246,8 +245,7 @@ New-NetFirewallRule -DisplayName "usbipd WSL 3240" -Direction Inbound `
 **«Флешка не появилась в WSL»** — смотри текст ошибки usbipd в логе выше; если явных ошибок нет,
 передёрни флешку/USB-порт и повтори.
 
-**Нет интернета в WSL при первом запуске** — пакеты ставятся из сети один раз; согласись на
-предложение прописать DNS в WSL либо подключи интернет и повтори.
+**Нет интернета в WSL при первом запуске** — проверь [DNS и HTTPS в Ubuntu](TROUBLESHOOTING.md#wsl-dns). Для проверки бэкапа используй `archive.ubuntu.com` вместо `github.com`.
 
 **Флешку опознавай по размеру/модели, а не по букве** — буквы и номера могут «уезжать»
 между запусками; при выборе обёртка показывает модель и размер.
@@ -295,11 +293,7 @@ wsl --unregister Ubuntu       # БЕЗВОЗВРАТНО удаляет все �
 > wsl -d Ubuntu -u root -- rm -f /root/backup-linux.sh
 > ```
 > Пакет `util-linux` — базовый системный, в Ubuntu он и так есть с завода; без нужды
-> его удалять не стоит. Если правился DNS и хочешь вернуть авто-DNS:
-> ```powershell
-> wsl -d Ubuntu -u root -- rm -f /etc/wsl.conf
-> wsl --shutdown
-> ```
+> его удалять не стоит. Если временный DNS остался после аварийного закрытия окна, см. [восстановление DNS](TROUBLESHOOTING.md#wsl-dns).
 
 **4. Удалить саму WSL** (только если не нужна больше ни для чего):
 

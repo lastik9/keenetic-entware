@@ -150,11 +150,11 @@ DRY_RUN=1 ARCH=mipsel sudo -E bash prepare-linux.sh /dev/sdX
 
 `prepare.ps1` сам ничего не размечает: он поднимает **WSL2**, пробрасывает туда флешку и запускает внутри `prepare-linux.sh` (единый источник правды — тот же скрипт, что и на нативном Linux).
 
-**Рекомендуется — скачать и сверить одной командой** (обычный PowerShell). Команды скачивают три файла из коммита `496340a` с поддержкой офлайн-архивов и выводят их SHA-256.
+**Рекомендуется — скачать и сверить одной командой** (обычный PowerShell). Команды скачивают три файла из коммита `86b9ad5` с поддержкой офлайн-архивов и выводят их SHA-256.
 
 ```powershell
 mkdir C:\Keenetic\Install -Force; cd C:\Keenetic\Install
-$c="496340af205be6c439ba9a2cd92b1c54abf3aa0f"
+$c="86b9ad5e2798981ae6f34d8157ff0bd074c556dc"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "prepare.bat","prepare.ps1","prepare-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing }
 foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
@@ -163,8 +163,8 @@ foreach($f in "prepare.ps1","prepare-linux.sh","prepare.bat"){ "$f  " + (Get-Fil
 Ожидаемые SHA-256 (хоть один не совпал — **стоп**, скачалась не та версия):
 
 ```
-prepare.ps1       463ffd23519b045fd0148810475fc80ae199d87d65eb46bce580bbc18ce9e967
-prepare-linux.sh  439d5b3e471294dc585080ab3216b260275c2d039e574b0912365f758610e19a
+prepare.ps1       c4ccd26f32b8afa5aa189afe7f16ae010f4167b6324aab9a4bac1b0e484ed401
+prepare-linux.sh  970201c2e97a039c8a6b924575df400bdfb3d67e344fd509e33cc7ccff4c8e3d
 prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be0f
 ```
 
@@ -179,11 +179,13 @@ prepare.bat       4bd1057f191cf3c430233abbdca9f74dfccc7fb70cb00692c2822a0314e0be
 powershell -ExecutionPolicy Bypass -File .\prepare.ps1
 ```
 
-Дальше скрипт всё делает сам: запросит права администратора (UAC), при необходимости установит WSL2 и Ubuntu (`--web-download`, минуя Store), проверит интернет в WSL (и предложит прописать публичный DNS **только внутри WSL**, если он перехвачен VPN/прокси), пробросит флешку в WSL, спросит архитектуру и флешку (подтверждение вводом `YES`), выполнит разметку и по завершении корректно вернёт флешку системе.
+Дальше скрипт всё делает сам: запросит права администратора (UAC), при необходимости установит WSL2 и Ubuntu (`--web-download`, минуя Store), проверит DNS и HTTPS в WSL, предложит выбрать архитектуру и флешку (подтверждение вводом `YES`), подключит флешку к WSL, выполнит разметку и по завершении корректно вернёт флешку системе.
 
 **Проброс флешки идёт через `usbipd-win` — на Windows 10 и на Windows 11 одинаково.** Скрипт ставит его через `winget` или напрямую из MSI и сам определяет нужное USB-устройство по VID:PID (если не удалось — покажет список и попросит ввести BUSID). Нативный `wsl --mount` для съёмных USB-накопителей не работает (см. [ниже](#почему-wsl---mount-не-годится-для-флешек)), поэтому для флешек он даже не пробуется.
 
 > **⚠️ Не запускай через `| Tee-Object`.** Пайп во внешний PowerShell перекодирует вывод второй раз, и русский текст превратится в кракозябры — независимо от настроек кодировки. Нужен лог — используй `Start-Transcript`.
+
+Если сеть недоступна, проверь VPN, прокси и роутер. Нажми `1`, чтобы повторить проверку, или `0` для выхода. При сбое DNS пункт `2` позволяет временно сменить DNS в Ubuntu после подтверждения. [Диагностика и восстановление DNS](TROUBLESHOOTING.md#wsl-dns).
 
 Параметры (необязательные): `-Arch mipsel|mips|aarch64` — пропустить меню; `-DryRun` — сухой прогон (на диск не пишется ничего, но флешку всё равно нужно выбрать и подтвердить); `-KeepWslDns` — не трогать DNS в WSL; `-LinuxScript <путь>` — взять конкретный `prepare-linux.sh`.
 
@@ -623,7 +625,7 @@ chmod +x backup-linux.sh
 
 ```powershell
 mkdir C:\Keenetic\Backup -Force; cd C:\Keenetic\Backup
-$c="cf594ff614239aeeb80ef936ceb29850e61a5cce"
+$c="86b9ad5e2798981ae6f34d8157ff0bd074c556dc"
 $b="https://raw.githubusercontent.com/lastik9/keenetic-entware/$c"
 foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ Invoke-WebRequest "$b/$f" -OutFile $f -UseBasicParsing -ErrorAction Stop }
 foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ "$f  " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -633,7 +635,7 @@ foreach($f in "backup.bat","backup.ps1","backup-linux.sh"){ "$f  " + (Get-FileHa
 
 ```text
 backup.bat        212c1723047685ab991821de9ade4bc88d64be002784f6ac03cf4ce831338493
-backup.ps1        5df5af45416d39752645825d852ab509a8471463603a217fe95ecf48d25f6d59
+backup.ps1        a78932cf2d91747a39ea6dba61fd22eac2fe5a8e3fe38197bb627164de833ef3
 backup-linux.sh   bd26ddefb555c8c23570b9e1441fe9106d7735ec69f7b0da75860518067d27a5
 ```
 
